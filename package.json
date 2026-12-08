@@ -1,31 +1,33 @@
 {
-    "name": "pico-slider-js",
-    "version": "1.0.1",
-    "description": "A lightweight, reusable image slider for Pico.css (or standalone).",
+    "name": "@instacks/peak-slider",
+    "version": "1.0.0",
+    "description": "A lightweight, accessible image slider for the Peak CSS framework.",
     "type": "module",
-    "main": "dist/pico-slider.js",
-    "module": "dist/pico-slider.esm.js",
-    "style": "dist/pico-slider.css",
+    "main": "dist/peak-slider.js",
+    "module": "dist/peak-slider.esm.js",
+    "style": "dist/peak-slider.css",
+    "types": "index.d.ts",
     "exports": {
         ".": {
-            "import": "./dist/pico-slider.esm.js",
-            "require": "./dist/pico-slider.js",
-            "default": "./dist/pico-slider.js"
+            "types": "./index.d.ts",
+            "import": "./dist/peak-slider.esm.js",
+            "require": "./dist/peak-slider.js",
+            "default": "./dist/peak-slider.js"
         },
-        "./css": {
-            "import": "./dist/pico-slider.css",
-            "default": "./dist/pico-slider.css"
-        },
-        "./standalone/css": {
-            "import": "./dist/pico-slider.standalone.css",
-            "default": "./dist/pico-slider.standalone.css"
-        }
+        "./css": "./dist/peak-slider.css",
+        "./dist/*": "./dist/*",
+        "./package.json": "./package.json"
     },
-    "types": "index.d.ts",
     "files": [
         "dist",
         "index.d.ts"
     ],
+    "sideEffects": [
+        "*.css"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
         "build": "rollup -c",
         "dev": "rollup -c -w",
@@ -34,18 +36,25 @@
     "keywords": [
         "slider",
         "carousel",
-        "pico",
-        "picocss",
+        "peak",
+        "peak-css",
         "lightweight",
+        "accessible",
         "javascript"
     ],
-    "author": "Your Name",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/instacks/peak-slider.git"
+    },
+    "author": "inStacks Software",
     "license": "MIT",
+    "peerDependencies": {
+        "@instacks/peak": "^1.7.0"
+    },
     "devDependencies": {
         "@rollup/plugin-terser": "^0",
         "rollup": "^4",
         "rollup-plugin-copy": "^3.5.0",
-        "rollup-plugin-css-only": "^4",
         "rollup-plugin-livereload": "^2.0.5",
         "rollup-plugin-serve": "^3.0.0"
     }

@@ -4,81 +4,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pico Slider Demo</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Peak Slider Demo</title>
 
-    <!-- Pico.css framework (for first slider demo) -->
-    <link rel="stylesheet" href="https://unpkg.com/@picocss/pico@latest/css/pico.min.css">
-    <link rel="stylesheet" href="../dist/pico-slider.css">
-    <link rel="stylesheet" href="demo.css">
+    <!-- Peak first, then the slider -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak@1/dist/peak.min.css">
+    <link rel="stylesheet" href="../dist/peak-slider.css">
 </head>
 
 <body>
-    <header>
-        <h1>Pico Slider Demo</h1>
-        <button class="toggle-theme" id="themeToggle">Toggle Dark Mode</button>
+    <header class="container">
+        <nav>
+            <ul>
+                <li><strong>Peak Slider</strong></li>
+            </ul>
+            <ul>
+                <li>
+                    <select class="peak-scheme" aria-label="Color scheme">
+                        <option value="">Auto</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </li>
+            </ul>
+        </nav>
     </header>
-    <main>
 
-        <!-- Slider with Pico.css styles -->
-        <section class="demo-container">
-            <h2>Slider</h2>
-            <div class="pico-slider" id="slider-pico" tabindex="0">
-                <div class="pico-slides">
-                    <img src="https://placehold.co/800x400" alt="Slide 1" data-caption="Beautiful mountains">
-                    <img src="https://placehold.co/800x400" alt="Slide 2" data-caption="Cute dog">
-                    <img src="https://placehold.co/800x400" alt="Slide 3" data-caption="Calm lake">
+    <main class="container">
+        <section>
+            <h2>Autoplay</h2>
+            <p>Pauses while the pointer is over it. Focus it and use the arrow keys, Home and End.</p>
+            <div class="peak-slider" id="slider-autoplay" aria-label="Landscapes">
+                <div class="peak-slider-track">
+                    <img src="https://placehold.co/800x400?text=Slide+1" alt="Slide 1" data-caption="Beautiful mountains">
+                    <img src="https://placehold.co/800x400?text=Slide+2" alt="Slide 2" data-caption="Cute dog">
+                    <img src="https://placehold.co/800x400?text=Slide+3" alt="Slide 3" data-caption="Calm lake">
                 </div>
-                <div class="pico-controls">
-                    <button class="contrast pico-prev">‹</button>
-                    <button class="contrast pico-next">›</button>
-                </div>
-                <div class="pico-caption"></div>
-                <div class="pico-indicators"></div>
             </div>
         </section>
 
-        <section class="demo-container">
-            <h2>Slider</h2>
-            <div class="pico-slider" id="slider-standalone" tabindex="0">
-                <div class="pico-slides">
-                    <img src="https://placehold.co/800x400" alt="Slide 1" data-caption="Sunset in the desert">
-                    <img src="https://placehold.co/800x400" alt="Slide 2" data-caption="Snowy forest">
-                    <img src="https://placehold.co/800x400" alt="Slide 3" data-caption="City skyline">
+        <section>
+            <h2>Manual, minimal markup</h2>
+            <p>Only the track is in the markup: the buttons, caption and dots are created by the script.</p>
+            <div class="peak-slider" id="slider-manual" aria-label="Places">
+                <div class="peak-slider-track">
+                    <img src="https://placehold.co/800x400?text=Slide+1" alt="Slide 1" data-caption="Sunset in the desert">
+                    <img src="https://placehold.co/800x400?text=Slide+2" alt="Slide 2" data-caption="Snowy forest">
+                    <img src="https://placehold.co/800x400?text=Slide+3" alt="Slide 3" data-caption="City skyline">
                 </div>
-                <div class="pico-controls">
-                    <button class="contrast pico-prev">‹</button>
-                    <button class="contrast pico-next">›</button>
+            </div>
+        </section>
+
+        <section data-peak-scope style="--peak-hue: 30; --peak-radius: 1.25rem; --peak-slider-ratio: 16 / 9">
+            <h2>Themed by Peak</h2>
+            <p>
+                This section sets <code>--peak-hue</code>, <code>--peak-radius</code> and
+                <code>--peak-slider-ratio</code>. The slider follows them, and the color scheme.
+            </p>
+            <div class="peak-slider" id="slider-themed" aria-label="Products">
+                <div class="peak-slider-track">
+                    <img src="https://placehold.co/1280x720?text=Slide+1" alt="Slide 1" data-caption="Wide slides">
+                    <img src="https://placehold.co/1280x720?text=Slide+2" alt="Slide 2" data-caption="Rounder corners">
+                    <img src="https://placehold.co/1280x720?text=Slide+3" alt="Slide 3">
                 </div>
-                <div class="pico-caption"></div>
-                <div class="pico-indicators"></div>
             </div>
         </section>
     </main>
 
-    <!-- Scripts -->
-    <script src="../dist/pico-slider.js"></script>
+    <script src="../dist/peak-slider.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            new PicoSlider(document.querySelector("#slider-pico"), {
-                autoplay: true,
-                interval: 3000,
-                captions: true,
-                indicators: true,
-                keyboard: true
-            });
-
-            new PicoSlider(document.querySelector("#slider-standalone"), {
-                autoplay: false,
-                captions: true,
-                indicators: true
-            });
+        new PeakSlider(document.querySelector("#slider-autoplay"), {
+            autoplay: true,
+            interval: 4000
         });
 
-        // Simple theme toggle
-        const toggle = document.getElementById("themeToggle");
-        toggle.addEventListener("click", () => {
-            document.body.dataset.theme =
-                document.body.dataset.theme === "dark" ? "light" : "dark";
+        new PeakSlider(document.querySelector("#slider-manual"));
+
+        new PeakSlider(document.querySelector("#slider-themed"), {
+            indicators: false
         });
     </script>
 </body>

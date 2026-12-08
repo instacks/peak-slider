@@ -1,0 +1,225 @@
+/*
+ * Peak Slider: styles for an image (or content) slider built on Peak (@instacks/peak).
+ * Load Peak's stylesheet first; this file reads only Peak's public --peak-* tokens, so the slider
+ * follows the theme's hue, radius, spacing, shadow and light/dark scheme.
+ *
+ *   <div class="peak-slider" aria-label="Landscapes">
+ *     <div class="peak-slider-track">
+ *       <img src="…" alt="…" data-caption="…">
+ *       …
+ *     </div>
+ *   </div>
+ *
+ * The script adds the previous/next buttons, the caption and the dots when the markup doesn't
+ * have them (.peak-slider-prev, .peak-slider-next, .peak-slider-caption, .peak-slider-dots).
+ *
+ * Knobs, set on the slider or any ancestor:
+ *   --peak-slider-ratio     aspect ratio of the slider (2 / 1)
+ *   --peak-slider-duration  slide transition (three times --peak-duration, so 0s under
+ *                           prefers-reduced-motion like the rest of Peak)
+ */
+
+/*
+ * The same layer statement Peak starts with. Repeating it is harmless, and it keeps the order
+ * right if this file is loaded before Peak: otherwise peak.components would be created first and
+ * end up below Blades.
+ */
+@layer blades, peak.tokens, peak.base, peak.layout, peak.components, peak.utilities;
+
+/*
+ * In peak.components, like Peak's own components: peak.utilities and any unlayered CSS still
+ * override the slider.
+ */
+@layer peak.components {
+  .peak-slider {
+    /* Overlays (buttons, caption, dots) sit on the image: a translucent contrast scrim keeps them
+       readable on any picture, and flips with the scheme like the rest of Peak */
+    --_peak-slider-scrim: color-mix(in oklch, var(--peak-contrast) 70%, transparent);
+    --_peak-slider-scrim-hover: color-mix(in oklch, var(--peak-contrast) 90%, transparent);
+    position: relative;
+    overflow: hidden;
+    aspect-ratio: var(--peak-slider-ratio, 2 / 1);
+    margin-block: 0 var(--peak-space-s);
+    border-radius: var(--peak-radius);
+    background-color: var(--peak-surface-sunken);
+    box-shadow: var(--peak-shadow);
+    color: var(--peak-on-contrast);
+  }
+
+  .peak-slider:focus-visible {
+    outline: var(--peak-outline-width) solid var(--peak-primary-focus);
+    outline-offset: var(--peak-outline-width);
+  }
+
+  .peak-slider-track {
+    display: flex;
+    block-size: 100%;
+    transition: transform var(--peak-slider-duration, calc(var(--peak-duration) * 3)) var(--peak-easing);
+  }
+
+  /* Any element can be a slide: an image, a <figure>, a <picture>, a card */
+  /* Square slides: the slider clips them to its own radius, and Peak's rounded images would show
+     notches at the seam between two slides while they move */
+  .peak-slider-track > * {
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    block-size: 100%;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  .peak-slider-track > :is(img, video),
+  .peak-slider-track > :is(picture, figure) :is(img, video) {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100%;
+    border-radius: 0;
+    object-fit: cover;
+  }
+
+  /* Controls: previous and next */
+  .peak-slider-prev,
+  .peak-slider-next {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: 50%;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background-color: var(--_peak-slider-scrim);
+    color: var(--peak-on-contrast);
+    translate: 0 -50%;
+  }
+
+  .peak-slider-prev {
+    inset-inline-start: var(--peak-space-2xs);
+  }
+
+  .peak-slider-next {
+    inset-inline-end: var(--peak-space-2xs);
+  }
+
+  .peak-slider-prev:is(:hover, :focus-visible),
+  .peak-slider-next:is(:hover, :focus-visible) {
+    background-color: var(--_peak-slider-scrim-hover);
+    color: var(--peak-on-contrast);
+  }
+
+  /* An empty button gets a chevron, drawn like .peak-icon (a mask over currentColor); a button
+     with its own content (a .peak-icon, text) keeps it */
+  .peak-slider-prev:empty::before,
+  .peak-slider-next:empty::before {
+    content: "";
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 18l-6-6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+
+  .peak-slider-next:empty::before,
+  .peak-slider-prev:empty:dir(rtl)::before {
+    scale: -1 1;
+  }
+
+  .peak-slider-next:empty:dir(rtl)::before {
+    scale: 1 1;
+  }
+
+  /* Caption, above the dots */
+  .peak-slider-caption {
+    position: absolute;
+    inset-block-end: calc(var(--peak-space-2xs) + 2.5rem);
+    inset-inline-start: 50%;
+    max-inline-size: 90%;
+    padding: var(--peak-space-3xs) var(--peak-space-xs);
+    border-radius: var(--peak-radius);
+    background-color: var(--_peak-slider-scrim);
+    color: var(--peak-on-contrast);
+    font-size: 0.875em;
+    text-align: center;
+    translate: -50% 0;
+  }
+
+  .peak-slider-caption:dir(rtl) {
+    translate: 50% 0;
+  }
+
+  .peak-slider-caption:empty {
+    display: none;
+  }
+
+  /* Dots: a 1.5rem target each (WCAG 2.5.8 asks for 24px), the visible dot is smaller */
+  .peak-slider-dots {
+    position: absolute;
+    inset-block-end: var(--peak-space-2xs);
+    inset-inline-start: 50%;
+    display: flex;
+    padding-inline: var(--peak-space-3xs);
+    border-radius: 999px;
+    background-color: var(--_peak-slider-scrim);
+    translate: -50% 0;
+  }
+
+  .peak-slider-dots:dir(rtl) {
+    translate: 50% 0;
+  }
+
+  .peak-slider-dots:empty {
+    display: none;
+  }
+
+  .peak-slider-dots > button {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--peak-on-contrast);
+  }
+
+  .peak-slider-dots > button::before {
+    content: "";
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 50%;
+    background-color: currentColor;
+    opacity: 0.45;
+    transition: opacity var(--peak-duration) var(--peak-easing), scale var(--peak-duration) var(--peak-easing);
+  }
+
+  .peak-slider-dots > button:is(:hover, :focus-visible)::before {
+    opacity: 0.8;
+  }
+
+  .peak-slider-dots > button[aria-current="true"]::before {
+    opacity: 1;
+    scale: 1.2;
+  }
+
+  /* Blades' buttons get a background on hover, focus and aria-current: not here */
+  .peak-slider-dots > button:is(:hover, :active, :focus, [aria-current]) {
+    background: transparent;
+    color: var(--peak-on-contrast);
+  }
+
+  @media (forced-colors: active) {
+    .peak-slider-dots > button::before {
+      background-color: ButtonText;
+    }
+
+    .peak-slider-dots > button[aria-current="true"]::before {
+      background-color: Highlight;
+    }
+  }
+}
