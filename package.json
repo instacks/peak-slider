@@ -1,7 +1,7 @@
 {
     "name": "@instacks/peak-slider",
-    "version": "1.1.1",
-    "description": "The optional script for Peak's slider and lightbox: buttons and dots in every browser, autoplay with a pause button, dragging, commands and events.",
+    "version": "1.2.0",
+    "description": "The optional script for Peak's slider and lightbox: buttons and dots in every browser, autoplay with a pause button, dragging, commands and events, and galleries built from one list of images.",
     "type": "module",
     "main": "dist/peak-slider.js",
     "module": "dist/peak-slider.esm.js",
@@ -38,6 +38,7 @@
         "slider",
         "carousel",
         "lightbox",
+        "gallery",
         "scroll-snap",
         "peak",
         "peak-css",

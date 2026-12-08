@@ -136,6 +136,24 @@
         </section>
 
         <section>
+            <h2>Gallery</h2>
+            <p>
+                One list of images (<code>data-peak-gallery</code>): the script makes each one a thumbnail and
+                builds the lightbox from the same images, captions from their <code>figcaption</code>.
+                Without the script it stays a grid of images.
+            </p>
+            <div class="peak-grid-auto" style="--peak-grid-min: 8rem" data-peak-gallery aria-label="Trips">
+                <img src="https://placehold.co/800x800/2f6f7e/fff?text=Mountains" alt="Mountains">
+                <figure>
+                    <img src="https://placehold.co/800x800/7e5a2f/fff?text=Desert" alt="Desert">
+                    <figcaption>Sunset in the desert</figcaption>
+                </figure>
+                <img src="https://placehold.co/800x800/2f4a7e/fff?text=Lake" alt="Lake">
+                <img src="https://placehold.co/800x800/4f7e2f/fff?text=Forest" alt="Forest">
+            </div>
+        </section>
+
+        <section>
             <h2>Without the script</h2>
             <p>
                 Peak's CSS alone: the track scrolls and snaps, and in Chromium 135+ CSS draws the buttons and dots.

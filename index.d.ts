@@ -11,6 +11,45 @@ export interface PeakSliderLabels {
   goTo?: (n: number) => string;
 }
 
+/** Data attributes work too: data-label-prev, data-label-go-to="Bild {n}", data-label-open="Öffnen: {alt}"… */
+export interface PeakGalleryLabels extends PeakSliderLabels {
+  /** A thumbnail (default: (n, alt) => alt ? `Open: ${alt}` : `Open image ${n}`) */
+  open?: (n: number, alt: string) => string;
+  /** The lightbox's close button (default: "Close") */
+  close?: string;
+  /** The lightbox's name when the gallery has no aria-label (default: "Images") */
+  lightbox?: string;
+}
+
+/** The lightbox slider's options; the gallery's data attributes are read too */
+export interface PeakGalleryOptions extends Omit<PeakSliderOptions, "labels"> {
+  labels?: PeakGalleryLabels;
+}
+
+/**
+ * One list of images that becomes lightbox thumbnails and the lightbox ([data-peak-gallery]).
+ * At run time it is PeakSlider.Gallery (the script has one export); the name is a type only.
+ */
+declare class PeakGallery {
+  /** Returns the existing gallery if the element already has one */
+  constructor(container: HTMLElement, options?: PeakGalleryOptions);
+  /** The gallery on an element, if there is one */
+  static get(el: Element): PeakGallery | undefined;
+  /** Starts every [data-peak-gallery] in root (default: document); runs once on its own when the page is parsed */
+  static init(root?: ParentNode): PeakGallery[];
+
+  readonly el: HTMLElement;
+  /** The gallery's children that hold an image */
+  readonly items: HTMLElement[];
+  /** The lightbox, right after the gallery */
+  readonly dialog: HTMLDialogElement;
+  /** The lightbox's slider */
+  readonly slider: PeakSlider;
+  /** Removes the lightbox and gives the items their images back */
+  destroy(): void;
+}
+export type { PeakGallery };
+
 /** Each option can also be a data attribute on the slider: data-autoplay, data-interval="4000", data-loop="false"… */
 export interface PeakSliderOptions {
   /** Cycle through the slides, with a play/pause button (default: false). Starts paused under prefers-reduced-motion */
@@ -57,6 +96,9 @@ declare global {
 }
 
 export default class PeakSlider {
+  /** The gallery: one list of images that becomes lightbox thumbnails and the lightbox */
+  static Gallery: typeof PeakGallery;
+
   /** Returns the existing instance if the element already has one */
   constructor(container: HTMLElement, options?: PeakSliderOptions);
 

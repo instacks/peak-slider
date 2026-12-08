@@ -12,6 +12,18 @@
  * previous/next buttons, dots, captions from data-caption, autoplay with a pause button, mouse
  * and pen dragging, Invoker Commands (command="--next" commandfor="…"), a change event, lazy
  * loading, and opening a lightbox at the clicked thumbnail (data-peak-slide).
+ *
+ * A gallery is one list of images that the script turns into lightbox thumbnails and the lightbox
+ * itself; without the script the list stays as it is (a grid of images, with Peak's grid classes):
+ *
+ *   <div class="peak-grid-auto" data-peak-gallery aria-label="Trips">
+ *     <img src="…" alt="…">
+ *     <figure><img src="…" alt="…"><figcaption>…</figcaption></figure>
+ *   </div>
+ *
+ * Labels can be data attributes too, for other languages: data-label-prev, data-label-next,
+ * data-label-play, data-label-pause, data-label-go-to="Bild {n}", and on a gallery
+ * data-label-open="Öffnen: {alt}" and data-label-close.
  */
 
 const DEFAULTS = {
@@ -37,7 +49,15 @@ const LABELS = {
     goTo: (n) => `Go to slide ${n}`
 };
 
+const GALLERY_LABELS = {
+    open: (n, alt) => (alt ? `Open: ${alt}` : `Open image ${n}`),
+    close: "Close",
+    lightbox: "Images"
+};
+
 const instances = new WeakMap();
+const galleries = new WeakMap();
+let galleryCount = 0;
 
 const canInvoke = typeof HTMLButtonElement !== "undefined" && "command" in HTMLButtonElement.prototype;
 const reducedMotion = () =>
@@ -55,6 +75,34 @@ function dataOptions(el) {
     return options;
 }
 
+/** "Bild {n}" → "Bild 3": fills in {name} from values, leaves unknown names as they are */
+function fill(text, values) {
+    return text.replace(/\{(\w+)\}/g, (match, name) => (name in values ? String(values[name]) : match));
+}
+
+/**
+ * Labels from data-label-* attributes (data-label-prev, data-label-go-to="Bild {n}"…). Text
+ * labels are taken as they are; goTo ({n}) and open ({n}, {alt}: the image's alt text, or its
+ * number when it has none) are templates.
+ */
+function dataLabels(el) {
+    const labels = {};
+    const d = el.dataset;
+    for (const key of ["prev", "next", "play", "pause", "close", "lightbox"]) {
+        const value = d[`label${key[0].toUpperCase()}${key.slice(1)}`];
+        if (value !== undefined) labels[key] = value;
+    }
+    if (d.labelGoTo !== undefined) {
+        const text = d.labelGoTo;
+        labels.goTo = (n) => fill(text, { n });
+    }
+    if (d.labelOpen !== undefined) {
+        const text = d.labelOpen;
+        labels.open = (n, alt) => fill(text, { n, alt: alt || n });
+    }
+    return labels;
+}
+
 class PeakSlider {
     /**
      * @param {HTMLElement} el - the .peak-slider element
@@ -70,7 +118,7 @@ class PeakSlider {
         if (!this.track) throw new Error("PeakSlider: missing .peak-slider-track");
 
         this.settings = Object.assign({}, DEFAULTS, dataOptions(el), options);
-        this.labels = Object.assign({}, LABELS, options.labels);
+        this.labels = Object.assign({}, LABELS, dataLabels(el), options.labels);
         this.slides = Array.from(this.track.children);
         this.total = this.slides.length;
         this.index = -1;
@@ -536,6 +584,131 @@ class PeakSlider {
 }
 
 // -------------------------------------------------------------------------------------------------
+// Gallery
+
+/**
+ * The image of a gallery item: the item itself, or an img in it (also inside a picture). Not one in
+ * a link: the thumbnail is a button, and a button can't sit inside a link.
+ */
+function imageOf(item) {
+    if (item.matches("img")) return item;
+    if (item.matches("picture")) return item.querySelector(":scope > img");
+    return item.querySelector(":scope > img, :scope > picture > img");
+}
+
+/** The element that stands for the image: its picture if it has one, else the img */
+const mediaOf = (img) => (img.parentElement?.matches("picture") ? img.parentElement : img);
+
+class PeakGallery {
+    /**
+     * @param {HTMLElement} el - the [data-peak-gallery] element; its children with an image are the items
+     * @param {Object} [options] - the lightbox slider's options (see PeakSlider); data-* attributes on el are read too
+     */
+    constructor(el, options = {}) {
+        if (!(el instanceof HTMLElement)) throw new TypeError("PeakGallery: expected an element");
+        const existing = galleries.get(el);
+        if (existing) return existing;
+        this.el = el;
+        this.options = options;
+        this.labels = Object.assign({}, LABELS, GALLERY_LABELS, dataLabels(el), options.labels);
+        galleries.set(el, this);
+        this.setup();
+    }
+
+    /** The gallery on an element, if there is one */
+    static get(el) {
+        return galleries.get(el);
+    }
+
+    /** Starts every [data-peak-gallery] inside root (default: the document) that isn't started yet */
+    static init(root = document) {
+        const found = [];
+        if (root instanceof Element && root.matches("[data-peak-gallery]")) found.push(root);
+        found.push(...root.querySelectorAll("[data-peak-gallery]"));
+        return found.map((el) => new PeakGallery(el));
+    }
+
+    setup() {
+        const { el, labels } = this;
+        let id = `${el.id || `peak-gallery-${++galleryCount}`}-lightbox`;
+        while (document.getElementById(id)) id = `peak-gallery-${++galleryCount}-lightbox`;
+        const name = el.getAttribute("aria-label") || labels.lightbox;
+
+        /*
+         * Peak's lightbox: a modal dialog that closes on Esc and a click on the backdrop, with a
+         * close button and a full-screen slider (Peak 1.8, dialog.peak-lightbox). It goes right
+         * after the gallery, so in Peak's scoped build it is inside the same .peak root.
+         */
+        const dialog = document.createElement("dialog");
+        dialog.id = id;
+        dialog.className = "peak-lightbox";
+        dialog.setAttribute("closedby", "any");
+        dialog.setAttribute("aria-label", name);
+        const close = document.createElement("button");
+        close.type = "button";
+        close.setAttribute("rel", "prev");
+        close.setAttribute("aria-label", labels.close);
+        close.setAttribute("command", "close");
+        close.setAttribute("commandfor", id);
+        const slider = document.createElement("div");
+        slider.className = "peak-slider";
+        slider.setAttribute("aria-label", name);
+        const track = document.createElement("div");
+        track.className = "peak-slider-track";
+        slider.append(track);
+        dialog.append(close, slider);
+
+        // Each item: a slide in the lightbox (a copy of its image), and its image becomes a thumbnail
+        this.thumbs = [];
+        this.items = Array.from(el.children).filter((item) => imageOf(item));
+        this.items.forEach((item, i) => {
+            const img = imageOf(item);
+            const media = mediaOf(img);
+            const alt = img.getAttribute("alt");
+
+            const slide = media.cloneNode(true);
+            slide.removeAttribute("id");
+            slide.removeAttribute("class");
+            const caption = item.querySelector(":scope > figcaption")?.textContent.trim();
+            if (caption) slide.dataset.caption = caption;
+            track.append(slide);
+
+            // The button is named, so the image in it is decorative
+            const thumb = document.createElement("button");
+            thumb.type = "button";
+            thumb.className = "peak-lightbox-thumb";
+            thumb.setAttribute("command", "show-modal");
+            thumb.setAttribute("commandfor", id);
+            thumb.dataset.peakSlide = String(i);
+            thumb.setAttribute("aria-label", labels.open(i + 1, alt ?? ""));
+            media.replaceWith(thumb);
+            thumb.append(media);
+            img.setAttribute("alt", "");
+            this.thumbs.push({ thumb, media, img, alt });
+        });
+
+        el.after(dialog);
+        this.dialog = dialog;
+        this.slider = new PeakSlider(slider, Object.assign({}, dataOptions(el), this.options, { labels: this.labels }));
+    }
+
+    /** Removes the lightbox and gives the items their images back */
+    destroy() {
+        this.slider.destroy();
+        this.dialog.remove();
+        for (const { thumb, media, img, alt } of this.thumbs) {
+            thumb.replaceWith(media);
+            if (alt === null) img.removeAttribute("alt");
+            else img.setAttribute("alt", alt);
+        }
+        this.thumbs = [];
+        galleries.delete(this.el);
+    }
+}
+
+PeakSlider.Gallery = PeakGallery;
+
+// -------------------------------------------------------------------------------------------------
 // Page-wide behavior, set up once
 
 if (typeof document !== "undefined") {
@@ -573,11 +746,15 @@ if (typeof document !== "undefined") {
         });
     }
 
-    // Start every [data-peak-slider] once the document is parsed
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", () => PeakSlider.init(), { once: true });
-    } else {
+    // Start every [data-peak-gallery] and [data-peak-slider] once the document is parsed
+    const start = () => {
+        PeakGallery.init();
         PeakSlider.init();
+    };
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", start, { once: true });
+    } else {
+        start();
     }
 }
 

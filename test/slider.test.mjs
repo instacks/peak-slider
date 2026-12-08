@@ -1,6 +1,6 @@
 // PeakSlider on Peak 1.8's CSS, in Peak's global and scoped builds: parts and ARIA, moving
 // (buttons, keys, native scroll, drag, commands), the change event, autoplay and what holds it,
-// data-attribute start-up, lazy images, the lightbox and destroy().
+// data-attribute start-up and labels, lazy images, the lightbox, the gallery and destroy().
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { launch, serve, checkPeak } from "./helpers.mjs";
@@ -231,6 +231,77 @@ for (const build of ["global", "scoped"]) {
     assert.equal((await state(page, "lightbox-slider")).index, 1);
     await page.keyboard.press("Escape");
     assert.equal(await page.evaluate(() => document.getElementById("lightbox").open), false);
+    await page.close();
+  });
+
+  test(`${build}: labels from data attributes, with {n} in the dots' label`, async () => {
+    const page = await open(build);
+    const labels = await page.evaluate(() => [...document.querySelectorAll("#de button")].map((b) => b.getAttribute("aria-label")));
+    assert.deepEqual(labels, ["Zurück", "Weiter", "Bild 1", "Bild 2"]);
+    await page.close();
+  });
+
+  test(`${build}: a gallery: its images become lightbox thumbnails, and the lightbox is built from the same list`, async () => {
+    const page = await open(build);
+    const r = await page.evaluate(() => {
+      const g = document.getElementById("gallery");
+      const dialog = g.nextElementSibling;
+      const thumbs = [...g.querySelectorAll("button.peak-lightbox-thumb")];
+      const slides = [...dialog.querySelectorAll(".peak-slider-track > *")];
+      return {
+        dialog: [dialog.localName, dialog.id, dialog.className, dialog.getAttribute("closedby"), dialog.getAttribute("aria-label")],
+        close: [dialog.querySelector(":scope > button[rel=prev]").getAttribute("aria-label"), dialog.querySelector(":scope > button").getAttribute("commandfor")],
+        thumbs: thumbs.map((b) => [b.getAttribute("aria-label"), b.getAttribute("commandfor"), b.dataset.peakSlide, b.querySelector("img").alt]),
+        figure: g.querySelector("figure > button + figcaption")?.textContent,
+        items: [...g.children].map((c) => c.localName),
+        slides: slides.map((s) => [s.localName, s.getAttribute("alt"), s.getAttribute("id"), s.getAttribute("class"), s.dataset.caption ?? null]),
+        next: dialog.querySelector(".peak-slider-next").getAttribute("aria-label"),
+        loop: PeakSlider.get(dialog.querySelector(".peak-slider")).settings.loop,
+        thumbSize: thumbs.every((b) => { const i = b.querySelector("img").getBoundingClientRect(); return Math.round(i.width) === Math.round(i.height); }),
+      };
+    });
+    assert.deepEqual(r.dialog, ["dialog", "gallery-lightbox", "peak-lightbox", "any", "Reisen"]);
+    assert.deepEqual(r.close, ["Schließen", "gallery-lightbox"]);
+    assert.deepEqual(r.thumbs, [
+      ["Öffnen: Red", "gallery-lightbox", "0", ""],
+      ["Öffnen: Green", "gallery-lightbox", "1", ""],
+      ["Öffnen: 3", "gallery-lightbox", "2", ""],
+    ], "named buttons, so their images are decorative; {alt} is the number without alt text");
+    assert.equal(r.figure, "A green field", "the caption stays under its thumbnail");
+    assert.deepEqual(r.items, ["button", "figure", "button", "p"]);
+    assert.deepEqual(r.slides, [
+      ["img", "Red", null, null, null],
+      ["img", "Green", null, null, "A green field"],
+      ["img", null, null, null, null],
+    ], "copies with their alt text, without id and class; captions from figcaption");
+    assert.equal(r.next, "Weiter", "the gallery's labels reach its lightbox");
+    assert.equal(r.loop, false, "the gallery's options reach its lightbox");
+    assert.equal(r.thumbSize, true, "Peak's square thumbnails");
+
+    await page.click('#gallery button[data-peak-slide="1"]');
+    await page.waitForFunction(() => document.getElementById("gallery-lightbox").open && PeakSlider.get(document.querySelector("#gallery-lightbox .peak-slider")).index === 1);
+    assert.equal(await page.evaluate(() => document.querySelector("#gallery-lightbox .peak-slider-caption").textContent), "A green field");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.evaluate(() => PeakSlider.get(document.querySelector("#gallery-lightbox .peak-slider")).index), 2);
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.getElementById("gallery-lightbox").open), false);
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test(`${build}: a gallery's destroy() removes the lightbox and gives the images back`, async () => {
+    const page = await open(build);
+    const r = await page.evaluate(() => {
+      const g = document.getElementById("gallery");
+      const before = g.innerHTML;
+      PeakSlider.Gallery.get(g).destroy();
+      const restored = [...g.children].map((c) => c.localName);
+      const img = document.getElementById("g1");
+      const back = { restored, alt: img.alt, cls: img.className, noAlt: g.children[2].hasAttribute("alt"), dialog: !!document.getElementById("gallery-lightbox") };
+      const again = new PeakSlider.Gallery(g);
+      return { ...back, again: g.innerHTML === before && again === PeakSlider.Gallery.get(g) && !!document.getElementById("gallery-lightbox") };
+    });
+    assert.deepEqual(r, { restored: ["img", "figure", "img", "p"], alt: "Red", cls: "x", noAlt: false, dialog: false, again: true });
     await page.close();
   });
 
