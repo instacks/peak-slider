@@ -1,11 +1,10 @@
 {
     "name": "@instacks/peak-slider",
     "version": "1.0.0",
-    "description": "A lightweight, accessible image slider for the Peak CSS framework.",
+    "description": "The optional script for Peak's slider and lightbox: buttons and dots in every browser, autoplay with a pause button, dragging, commands and events.",
     "type": "module",
     "main": "dist/peak-slider.js",
     "module": "dist/peak-slider.esm.js",
-    "style": "dist/peak-slider.css",
     "types": "index.d.ts",
     "exports": {
         ".": {
@@ -14,7 +13,6 @@
             "require": "./dist/peak-slider.js",
             "default": "./dist/peak-slider.js"
         },
-        "./css": "./dist/peak-slider.css",
         "./dist/*": "./dist/*",
         "./package.json": "./package.json"
     },
@@ -23,38 +21,47 @@
         "index.d.ts"
     ],
     "sideEffects": [
-        "*.css"
+        "./dist/peak-slider.js",
+        "./dist/peak-slider.min.js",
+        "./dist/peak-slider.esm.js"
     ],
     "publishConfig": {
         "access": "public"
     },
     "scripts": {
-        "build": "rollup -c",
+        "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && rollup -c",
         "dev": "rollup -c -w",
-        "prepublishOnly": "npm run build"
+        "prepublishOnly": "npm run build",
+        "test": "npm run build && node --test test/*.test.mjs"
     },
     "keywords": [
         "slider",
         "carousel",
+        "lightbox",
+        "scroll-snap",
         "peak",
         "peak-css",
-        "lightweight",
         "accessible",
         "javascript"
     ],
+    "homepage": "https://instacks.github.io/peak-slider/",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/instacks/peak-slider.git"
     },
-    "author": "inStacks Software",
+    "author": "Futural UG (haftungsbeschränkt)",
     "license": "MIT",
     "peerDependencies": {
-        "@instacks/peak": "^1.7.0"
+        "@instacks/peak": "^1.8.0"
+    },
+    "peerDependenciesMeta": {
+        "@instacks/peak": {
+            "optional": true
+        }
     },
     "devDependencies": {
         "@rollup/plugin-terser": "^0",
         "rollup": "^4",
-        "rollup-plugin-copy": "^3.5.0",
         "rollup-plugin-livereload": "^2.0.5",
         "rollup-plugin-serve": "^3.0.0"
     }

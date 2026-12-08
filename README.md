@@ -1,186 +1,228 @@
 # Peak Slider
 
-A lightweight, accessible image slider for [Peak](https://instacks.github.io/peak/)
-(`@instacks/peak`). It reads Peak's `--peak-*` tokens, so it follows your theme's colors, corner
-radius, spacing, shadow, motion settings and light/dark scheme without extra CSS.
+The optional script for the slider and lightbox of [Peak](https://instacks.github.io/peak/slider.html)
+(`@instacks/peak` 1.8 or later).
 
-Supports multiple sliders per page, autoplay, captions, indicator dots, keyboard and swipe
-navigation, and right-to-left pages.
+Peak's CSS already makes `.peak-slider` a scroll-snap row that works without script: swiping, a
+trackpad and the arrow keys move it, and Chromium 135+ draws buttons and dots with CSS alone. This
+script scrolls the same track and adds:
+
+- previous/next buttons and dots in every browser, and captions from `data-caption`
+- autoplay with a pause button; it also pauses on hover, on focus and in a hidden tab, and starts
+  paused under `prefers-reduced-motion`
+- dragging with a mouse or pen (touch scrolls natively)
+- [Invoker Commands](#commands): `<button commandfor="slider" command="--next">`
+- a [change event](#events), and setup from [data attributes](#data-attributes)
+- lazy loading: images after the first view load lazily, the next one ahead of time
+- the [lightbox](#lightbox): a thumbnail opens it at its own image
+
+**Demo:** <https://instacks.github.io/peak-slider/>
 
 ---
 
 ## Installation
 
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak@1.8/dist/peak.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@instacks/peak-slider@1/dist/peak-slider.min.js" defer></script>
+```
+
+or
+
 ```bash
 npm install @instacks/peak @instacks/peak-slider
 ```
 
-Peak is a peer dependency: load its stylesheet before the slider's.
-
-Or via CDN:
-
-```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak@1/dist/peak.min.css">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak-slider@1/dist/peak-slider.css">
-<script src="https://cdn.jsdelivr.net/npm/@instacks/peak-slider@1/dist/peak-slider.min.js"></script>
+```js
+import "@instacks/peak";          // Peak's stylesheet, through your bundler
+import PeakSlider from "@instacks/peak-slider";
 ```
+
+The slider's styles are Peak's: this package is the script only. Peak is an optional peer
+dependency, since many sites load it from a CDN.
 
 ---
 
 ## Usage
 
-### HTML
-
-Only the track is required. Every child of `.peak-slider-track` is a slide: an `<img>`, a
-`<picture>`, a `<figure>` or any other element.
+Every child of `.peak-slider-track` is a slide: an `<img>`, a `<picture>`, a `<figure>` (its
+`<figcaption>` shows on the slide), a card or any other element.
 
 ```html
-<div class="peak-slider" aria-label="Landscapes">
+<div class="peak-slider" data-peak-slider aria-label="Landscapes">
   <div class="peak-slider-track">
-    <img src="image1.jpg" alt="Mountains at dawn" data-caption="Beautiful mountains">
-    <img src="image2.jpg" alt="A dog on a sofa" data-caption="Cute dog">
-    <img src="image3.jpg" alt="A lake at dusk" data-caption="Calm lake">
+    <img src="mountains.jpg" alt="Mountains at dawn" data-caption="Beautiful mountains">
+    <img src="desert.jpg" alt="Dunes at sunset" data-caption="Sunset in the desert">
+    <img src="lake.jpg" alt="A lake at dusk" data-caption="Calm lake">
   </div>
 </div>
 ```
 
-The script adds the previous/next buttons, the caption and the dots. To place or label them
-yourself, put them in the markup and the script uses them:
-
-```html
-<button class="peak-slider-prev" aria-label="Previous slide"></button>
-<button class="peak-slider-next" aria-label="Next slide"></button>
-<div class="peak-slider-caption"></div>
-<div class="peak-slider-dots"></div>
-```
-
-An empty previous/next button gets a chevron; a button with content of its own (text, a
-`.peak-icon`) keeps it.
-
-### JavaScript (ESM)
+`data-peak-slider` starts it when the page is parsed. Or start it yourself:
 
 ```js
-import PeakSlider from "@instacks/peak-slider";
-import "@instacks/peak";      // Peak's stylesheet, first
-import "@instacks/peak-slider/css";
-
-new PeakSlider(document.querySelector(".peak-slider"), {
-  autoplay: true,
-  interval: 4000
-});
+const slider = new PeakSlider(document.querySelector(".peak-slider"), { autoplay: true });
+PeakSlider.init(container); // every [data-peak-slider] in content added later
 ```
 
-### Script tag
+The script adds the buttons, the dots, the caption and the play button where the markup doesn't
+have them (`.peak-slider-prev`, `.peak-slider-next`, `.peak-slider-dots`, `.peak-slider-caption`,
+`.peak-slider-play`). Write them yourself to place or label them; see
+[Peak's docs](https://instacks.github.io/peak/slider.html#the-script-s-parts).
 
-`dist/peak-slider.js` (or `.min.js`) defines a global `PeakSlider`:
+Layout is Peak's, set with knobs: `--peak-slider-ratio`, `--peak-slider-per-view`,
+`--peak-slider-gap`, `--peak-slider-min`, `--peak-slider-fit`, and `.below` for controls under the
+track (card rows).
 
-```html
-<script>
-  document.querySelectorAll(".peak-slider").forEach((el) => new PeakSlider(el));
-</script>
-```
+### Data attributes
+
+Every option below can be a data attribute on the slider: `data-autoplay`, `data-interval="4000"`,
+`data-loop="false"`, `data-indicators="false"`, `data-pause-on-hover="false"`,
+`data-start-index="2"`… A boolean attribute without a value is `true`. Options passed to the
+constructor win over attributes.
 
 ---
 
 ## Options
 
-| Option           | Type      | Default | Description                                              |
-| ---------------- | --------- | ------- | -------------------------------------------------------- |
-| `autoplay`       | `boolean` | `false` | Automatically cycle through slides.                      |
-| `interval`       | `number`  | `3000`  | Autoplay interval in ms.                                 |
-| `startIndex`     | `number`  | `0`     | Starting slide index.                                    |
-| `pauseOnHover`   | `boolean` | `true`  | Pause autoplay while the pointer is over the slider.     |
-| `keyboard`       | `boolean` | `true`  | Arrow keys, Home and End switch slides when focused.     |
-| `indicators`     | `boolean` | `true`  | Show navigation dots.                                    |
-| `captions`       | `boolean` | `true`  | Show the current slide's `data-caption`.                 |
-| `swipeThreshold` | `number`  | `50`    | Minimum swipe distance in px.                            |
+| Option          | Type      | Default | Description                                                                              |
+| --------------- | --------- | ------- | ---------------------------------------------------------------------------------------- |
+| `autoplay`      | `boolean` | `false` | Cycle through the slides, with a play/pause button. Starts paused with reduced motion.    |
+| `interval`      | `number`  | `5000`  | Autoplay interval in ms.                                                                 |
+| `startIndex`    | `number`  | `0`     | Starting slide.                                                                          |
+| `loop`          | `boolean` | `true`  | Next on the last slide goes to the first. Without it, the buttons are disabled at the ends. |
+| `pauseOnHover`  | `boolean` | `true`  | Hold autoplay while the mouse is over the slider.                                        |
+| `pauseOnFocus`  | `boolean` | `true`  | Hold autoplay while focus is in the slider (except on the play button).                  |
+| `keyboard`      | `boolean` | `true`  | Arrow keys, Home and End. In a lightbox they work anywhere in the dialog.                |
+| `indicators`    | `boolean` | `true`  | Dots.                                                                                    |
+| `captions`      | `boolean` | `true`  | Show the current slide's `data-caption`.                                                 |
+| `drag`          | `boolean` | `true`  | Drag with a mouse or pen.                                                                |
+| `dragThreshold` | `number`  | `40`    | Drag distance in px that moves to the next slide.                                        |
+| `lazy`          | `boolean` | `true`  | `loading="lazy"` on images after the first view; the neighbors load early.               |
+| `labels`        | `object`  |         | `{ prev, next, play, pause, goTo: (n) => … }`, for other languages.                      |
+
+```js
+new PeakSlider(el, {
+  labels: { prev: "Zurück", next: "Weiter", play: "Diashow starten", pause: "Diashow anhalten", goTo: (n) => `Bild ${n}` }
+});
+```
 
 ---
 
 ## API
 
 ```js
-const slider = new PeakSlider(container, options);
+slider.next();
+slider.prev();
+slider.goTo(2);                          // smooth (instant with reduced motion)
+slider.goTo(2, { behavior: "instant" });
+slider.play();                           // start autoplay (also without the autoplay option)
+slider.pause();
+slider.index;                            // current slide
+slider.playing;                          // autoplay is on
+slider.running;                          // … and nothing holds it (hover, focus, hidden tab)
+slider.destroy();                        // removes listeners, created elements and attributes
 
-slider.next();          // Go to the next slide (wraps around)
-slider.prev();          // Go to the previous slide (wraps around)
-slider.goTo(2);         // Go to a slide by index
-slider.stopAutoplay();
-slider.startAutoplay();
-slider.destroy();       // Remove listeners and the elements the script created
-slider.index;           // Index of the current slide
+PeakSlider.get(el);                      // the instance on an element
+PeakSlider.init(root);                   // start every [data-peak-slider] in root
 ```
 
----
+`new PeakSlider(el)` on an element that already has an instance returns that instance.
 
-## Theming
+### Commands
 
-The slider uses Peak's tokens: `--peak-radius`, `--peak-shadow`, `--peak-surface-sunken`,
-`--peak-contrast` and `--peak-on-contrast` (the buttons, caption and dots sit on a translucent
-contrast scrim, which turns light in the dark scheme), `--peak-space-*`, `--peak-primary-focus`,
-`--peak-duration` and `--peak-easing`. Change them on `:root` or on any `[data-peak-scope]`
-section and the slider follows.
-
-Two knobs of its own, set on the slider or any ancestor:
-
-| Knob                     | Default                      | Description                     |
-| ------------------------ | ---------------------------- | ------------------------------- |
-| `--peak-slider-ratio`    | `2 / 1`                      | Aspect ratio of the slider.     |
-| `--peak-slider-duration` | `calc(var(--peak-duration) * 3)` | Slide transition duration.  |
+Any button can drive a slider with `commandfor` (the slider's `id`) and a custom `command`:
 
 ```html
-<div class="peak-slider" style="--peak-slider-ratio: 16 / 9">…</div>
+<button commandfor="tour" command="--prev">Back</button>
+<button commandfor="tour" command="--go-to" value="2">Step 3</button>
+<button commandfor="tour" command="--toggle">Play / pause</button>
 ```
 
-The slider takes the width of its container (e.g. Peak's `.container`).
+`--next`, `--prev`, `--first`, `--last`, `--go-to` (the button's `value`, from 0), `--play`,
+`--pause`, `--toggle`. In browsers without Invoker Commands the script handles the clicks itself.
 
-The styles live in Peak's `peak.components` cascade layer, like Peak's own components, so
-Peak's utilities and any unlayered CSS of yours override them. With `prefers-reduced-motion`,
-Peak sets `--peak-duration` to `0s` and slides switch without animating.
+### Events
 
-### Accessibility
+```js
+el.addEventListener("peak-slider:change", (e) => {
+  e.detail.index;     // new slide
+  e.detail.previous;  // old slide
+  e.detail.slide;     // the slide element
+});
+el.addEventListener("peak-slider:play", …);
+el.addEventListener("peak-slider:pause", …);
+```
 
-- The slider is a `region` with `aria-roledescription="carousel"`; give it an `aria-label`.
-- Each slide is a `group` labelled "n of total". Slides that are off-screen are `inert` and
-  `aria-hidden`, so keyboard and screen reader users only reach the current one.
-- Buttons and dots have labels, and the current dot has `aria-current="true"`.
+`change` fires once per settled change, also for a swipe or a CSS dot; it doesn't fire on start.
 
 ---
 
-## Project structure
+## Lightbox
 
+Peak's `dialog.peak-lightbox` is a full-screen slider in a modal dialog. Thumbnails open it with
+`command="show-modal"`; with this script each one opens it at its `data-peak-slide` (from 0):
+
+```html
+<div class="peak-grid-auto" style="--peak-grid-min: 8rem">
+  <button class="peak-lightbox-thumb" command="show-modal" commandfor="photos" data-peak-slide="0" aria-label="Open: mountains">
+    <img src="mountains-thumb.jpg" alt="">
+  </button>
+  …
+</div>
+
+<dialog id="photos" class="peak-lightbox" closedby="any" aria-label="Photos">
+  <button rel="prev" aria-label="Close" command="close" commandfor="photos"></button>
+  <div class="peak-slider" data-peak-slider aria-label="Photos">
+    <div class="peak-slider-track">
+      <img src="mountains.jpg" alt="Mountains at dawn" data-caption="Beautiful mountains">
+      …
+    </div>
+  </div>
+</dialog>
 ```
-peak-slider/
-├── src/
-│   ├── peak-slider.js      # Source
-│   └── peak-slider.css     # Styles (need Peak)
-├── dist/                   # Build output (published to npm)
-├── demo/index.html         # Demo page
-├── index.d.ts              # TypeScript typings
-├── rollup.config.js        # Build config
-└── package.json
-```
+
+Esc and a click on the backdrop close it; the arrow keys work anywhere in it. Without Invoker
+Commands (and without Peak's `peak-commands.js`) the script opens the dialog itself.
+
+---
+
+## Accessibility
+
+- The slider gets `role="region"` and `aria-roledescription="carousel"`; give it an `aria-label`.
+- The buttons and dots are labelled (see `labels`); the current dot has `aria-current="true"`.
+- Slides that are less than half in view are `inert` and `aria-hidden`.
+- While autoplay runs, the track is `aria-live="off"`; otherwise `polite`, so a new slide is read.
+- Autoplay has a pause button (WCAG 2.2.2), holds on hover, focus and in a hidden tab, and starts
+  paused under `prefers-reduced-motion`. Pressing play starts it even while the pointer or focus
+  is on the slider.
+- Slides get no `role="group"`: Pico, and so Peak, styles `[role="group"]` as an input group.
 
 ---
 
 ## Development
 
 ```bash
-git clone https://github.com/instacks/peak-slider.git
-cd peak-slider
 npm install
-npm run dev   # watch mode, serves http://localhost:3000/demo/index.html
-npm run build # production build
+npm run dev     # watch mode, http://localhost:3000/demo/index.html
+npm run build
+npm test        # build, then the tests in headless Chromium
 ```
 
----
+The tests need Peak 1.8+: install it (`npm install --no-save @instacks/peak@^1.8.0`) or point
+`PEAK_DIST` at a built Peak checkout (`PEAK_DIST=../peak/dist npm test`). Like Peak's own tests,
+they use a global Playwright (`npm i -g playwright && npx playwright install chromium`, with
+`NODE_PATH` set to your global modules).
 
-## Demo
+## Releasing
 
-[Live demo on GitHub Pages](https://instacks.github.io/peak-slider/demo/)
+Bump the version (`npm version x.y.z --no-git-tag-version`), commit, then tag `vx.y.z` on main and
+push the tag. `release.yml` runs the tests and publishes to npm with trusted publishing (see the
+comment at its top: the first version is published by hand, then npm is told to trust the
+workflow). `pages.yml` publishes the demo from main.
 
 ---
 
 ## License
 
-MIT, see [LICENSE](LICENSE)
+MIT, see [LICENSE](LICENSE).

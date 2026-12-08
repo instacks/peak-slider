@@ -1,0 +1,42 @@
+# Builds the script and runs the tests in headless Chromium on every push and pull request.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  # Peak branch or tag to build when Peak 1.8+ isn't on npm yet (the slider's CSS is Peak's)
+  PEAK_REF: main
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Peak 1.8 or later
+        run: |
+          if npm install --no-save --no-package-lock "@instacks/peak@^1.8.0"; then
+            echo "Peak from npm: $(node -p 'require("@instacks/peak/package.json").version')"
+          else
+            echo "Peak 1.8 isn't on npm yet: building $PEAK_REF from GitHub"
+            git clone --depth 1 --branch "$PEAK_REF" https://github.com/instacks/peak "$RUNNER_TEMP/peak"
+            (cd "$RUNNER_TEMP/peak" && npm ci && npm run build)
+            echo "PEAK_DIST=$RUNNER_TEMP/peak/dist" >> "$GITHUB_ENV"
+          fi
+      # Playwright isn't a dependency: the tests find a global copy through NODE_PATH, as in Peak
+      - run: npm install --global playwright@1
+      - run: playwright install --with-deps chromium
+      - run: echo "NODE_PATH=$(npm root --global)" >> "$GITHUB_ENV"
+      - run: npm test
+      - run: npm pack --dry-run

@@ -1,39 +1,31 @@
-name: Deploy Demo to GitHub Pages
+# Publishes the demo on GitHub Pages: the demo is the site's home page, the built script is in dist/.
+name: Deploy demo to GitHub Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm install
-
-      - name: Build dist files
-        run: npm run build
-
-      - name: Copy demo + dist
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Site
         run: |
-          mkdir public
-          mkdir public/demo
-          cp -r demo/* public/demo/
           mkdir -p public/dist
-          cp -r dist/* public/dist/
-
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
+          cp dist/* public/dist/
+          # The demo links ../dist/ from demo/; at the site root that's dist/
+          sed 's#\.\./dist/#dist/#g' demo/index.html > public/index.html
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: public
 
@@ -43,7 +35,9 @@ jobs:
     permissions:
       pages: write
       id-token: write
-
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - name: Deploy to GitHub Pages
+      - id: deployment
         uses: actions/deploy-pages@v4
