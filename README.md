@@ -15,6 +15,9 @@ script scrolls the same track and adds:
 - a [change event](#events), and setup from [data attributes](#data-attributes)
 - lazy loading: images after the first view load lazily, the next one ahead of time
 - the [lightbox](#lightbox): a thumbnail opens it at its own image
+- a [gallery](#gallery): one list of images becomes the thumbnails and the lightbox; it can show
+  just one thumbnail, or none and open from a link or a button anywhere on the page
+- [labels](#labels) for other languages, also as data attributes
 
 **Demo:** <https://instacks.github.io/peak-slider/>
 
@@ -81,6 +84,17 @@ Every option below can be a data attribute on the slider: `data-autoplay`, `data
 `data-start-index="2"`… A boolean attribute without a value is `true`. Options passed to the
 constructor win over attributes.
 
+### Labels
+
+The buttons' labels are English. Change them with the `labels` option (below) or with data
+attributes on the slider: `data-label-prev`, `data-label-next`, `data-label-play`,
+`data-label-pause` and `data-label-go-to` for the dots, where `{n}` is the slide's number:
+
+```html
+<div class="peak-slider" data-peak-slider data-label-prev="Zurück" data-label-next="Weiter"
+     data-label-go-to="Bild {n}" aria-label="Fotos">
+```
+
 ---
 
 ## Options
@@ -99,7 +113,7 @@ constructor win over attributes.
 | `drag`          | `boolean` | `true`  | Drag with a mouse or pen.                                                                |
 | `dragThreshold` | `number`  | `40`    | Drag distance in px that moves to the next slide.                                        |
 | `lazy`          | `boolean` | `true`  | `loading="lazy"` on images after the first view; the neighbors load early.               |
-| `labels`        | `object`  |         | `{ prev, next, play, pause, goTo: (n) => … }`, for other languages.                      |
+| `labels`        | `object`  |         | `{ prev, next, play, pause, goTo: (n) => … }`, for other languages ([labels](#labels)).  |
 
 ```js
 new PeakSlider(el, {
@@ -184,6 +198,78 @@ Peak's `dialog.peak-lightbox` is a full-screen slider in a modal dialog. Thumbna
 
 Esc and a click on the backdrop close it; the arrow keys work anywhere in it. Without Invoker
 Commands (and without Peak's `peak-commands.js`) the script opens the dialog itself.
+
+## Gallery
+
+A gallery is one list of images. Without the script it is just that list (here a grid, with
+Peak's `.peak-grid-auto`); the script turns each image into a lightbox thumbnail and builds the
+lightbox from the same images, so a page builder or a CMS writes each image once:
+
+```html
+<div class="peak-grid-auto" style="--peak-grid-min: 8rem" data-peak-gallery aria-label="Trips">
+  <img src="mountains.jpg" alt="Mountains at dawn">
+  <figure>
+    <img src="lake.jpg" alt="A lake at dusk">
+    <figcaption>Calm lake</figcaption>
+  </figure>
+  …
+</div>
+```
+
+- **Items** are the gallery's children that are an `<img>`, a `<picture>`, or hold one (a
+  `<figure>`). Other children stay as they are. An image inside a link isn't an item: the
+  thumbnail is a button, and a button can't be inside a link.
+- **Thumbnails:** each image is wrapped in `<button class="peak-lightbox-thumb">` (Peak's square
+  thumbnail, `--peak-lightbox-thumb-ratio`), named "Open: *alt*" and opening the lightbox at its
+  image. The button carries the name, so the image in it gets `alt=""`. A figure's caption stays
+  under its thumbnail.
+- **The lightbox** is a `dialog.peak-lightbox` right after the gallery (so it's inside the same
+  `.peak` root in Peak's scoped build), with the id `<gallery id>-lightbox`, a close button, and a
+  slider of copies of the images with their alt text. A figure's caption becomes the slide's
+  `data-caption`. The gallery's `aria-label` names the dialog and its slider.
+- **Options:** the gallery's data attributes are the lightbox slider's (`data-loop="false"`,
+  `data-indicators="false"`…), and so are its labels, plus `data-label-open` (`{n}` is the image's
+  number, `{alt}` its alt text, or its number if it has none) and `data-label-close`:
+
+```html
+<div class="peak-grid-auto" data-peak-gallery aria-label="Reisen"
+     data-label-open="Öffnen: {alt}" data-label-close="Schließen" data-label-next="Weiter">
+```
+
+### One thumbnail, a link or a button
+
+`data-thumbnails="1"` (the `thumbnails` option) keeps only the first image as a thumbnail; the
+others get `hidden` but are still slides in the lightbox, so one cover image opens all of them.
+`data-thumbnails="0"` hides the whole list. Without the script every image shows.
+
+A link or a button anywhere on the page opens the lightbox with `data-peak-lightbox`, the
+gallery's id (or a lightbox dialog's id), and optionally `data-peak-slide`, the image to start at
+(counted from 0, thumbnails or not):
+
+```html
+<div id="trips" class="peak-grid-auto" data-peak-gallery data-thumbnails="0" aria-label="Trips">…</div>
+
+<a href="#trips" data-peak-lightbox="trips">See the photos</a>
+<button type="button" data-peak-lightbox="trips" data-peak-slide="2">The lake</button>
+```
+
+The click doesn't follow the link: its `href` is what happens without the script (here the list,
+hidden only by the script; it could also be the first image). A click with Ctrl, ⌘, Shift or Alt
+still opens the link in a new tab or window. The gallery gives its links and buttons
+`aria-haspopup="dialog"` and `aria-controls` (unless they have them); one added later works too,
+only without those.
+
+`data-peak-gallery` starts it when the page is parsed, or start it yourself:
+
+```js
+const gallery = new PeakSlider.Gallery(el, { loop: false, labels: { open: (n, alt) => `Öffnen: ${alt || n}` } });
+gallery.slider;              // the lightbox's PeakSlider
+gallery.dialog;              // the lightbox
+gallery.open(2);             // opens the lightbox at the third image
+gallery.destroy();           // removes the lightbox and gives the items their images back
+PeakSlider.Gallery.get(el);  // the gallery on an element
+PeakSlider.Gallery.init(root);
+```
 
 ---
 
