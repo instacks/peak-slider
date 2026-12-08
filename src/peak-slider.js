@@ -21,6 +21,12 @@
  *     <figure><img src="…" alt="…"><figcaption>…</figcaption></figure>
  *   </div>
  *
+ * data-thumbnails="1" keeps only the first image as a thumbnail (the rest are hidden, still in the
+ * lightbox); "0" hides the list. A link or button anywhere opens the lightbox too, at an image with
+ * data-peak-slide (a link's href is what happens without the script):
+ *
+ *   <a href="#trips" data-peak-lightbox="trips" data-peak-slide="2">Photos</a>
+ *
  * Labels can be data attributes too, for other languages: data-label-prev, data-label-next,
  * data-label-play, data-label-pause, data-label-go-to="Bild {n}", and on a gallery
  * data-label-open="Öffnen: {alt}" and data-label-close.
@@ -630,6 +636,8 @@ class PeakGallery {
 
     setup() {
         const { el, labels } = this;
+        const shown = Number.parseInt(this.options.thumbnails ?? el.dataset.thumbnails, 10);
+        this.shown = Number.isNaN(shown) ? Infinity : Math.max(0, shown);
         let id = `${el.id || `peak-gallery-${++galleryCount}`}-lightbox`;
         while (document.getElementById(id)) id = `peak-gallery-${++galleryCount}-lightbox`;
         const name = el.getAttribute("aria-label") || labels.lightbox;
@@ -660,6 +668,8 @@ class PeakGallery {
 
         // Each item: a slide in the lightbox (a copy of its image), and its image becomes a thumbnail
         this.thumbs = [];
+        this.hid = [];            // elements this gallery hid
+        this.triggers = [];       // [element, attribute] pairs set on links and buttons
         this.items = Array.from(el.children).filter((item) => imageOf(item));
         this.items.forEach((item, i) => {
             const img = imageOf(item);
@@ -672,6 +682,12 @@ class PeakGallery {
             const caption = item.querySelector(":scope > figcaption")?.textContent.trim();
             if (caption) slide.dataset.caption = caption;
             track.append(slide);
+
+            // Past the thumbnails: only a slide (hidden, not removed: without the script it shows)
+            if (i >= this.shown) {
+                this.hide(item);
+                return;
+            }
 
             // The button is named, so the image in it is decorative
             const thumb = document.createElement("button");
@@ -687,15 +703,48 @@ class PeakGallery {
             this.thumbs.push({ thumb, media, img, alt });
         });
 
+        // No thumbnails at all: the lightbox opens from links and buttons only
+        if (this.shown === 0) this.hide(el);
+
         el.after(dialog);
         this.dialog = dialog;
+
+        // Links and buttons that open it: <a data-peak-lightbox="gallery-id">, also by the dialog's id
+        if (el.id) {
+            for (const trigger of document.querySelectorAll("[data-peak-lightbox]")) {
+                const ref = trigger.dataset.peakLightbox;
+                if (ref !== el.id && ref !== id) continue;
+                for (const [name, value] of [["aria-haspopup", "dialog"], ["aria-controls", id]]) {
+                    if (trigger.hasAttribute(name)) continue;
+                    trigger.setAttribute(name, value);
+                    this.triggers.push([trigger, name]);
+                }
+            }
+        }
+
         this.slider = new PeakSlider(slider, Object.assign({}, dataOptions(el), this.options, { labels: this.labels }));
+    }
+
+    hide(node) {
+        if (node.hidden) return;
+        node.hidden = true;
+        this.hid.push(node);
+    }
+
+    /** Opens the lightbox at image i (counted over every image, thumbnail or not) */
+    open(i = 0) {
+        openLightbox(this.dialog, i);
     }
 
     /** Removes the lightbox and gives the items their images back */
     destroy() {
         this.slider.destroy();
+        if (this.dialog.open) this.dialog.close();
         this.dialog.remove();
+        for (const node of this.hid) node.hidden = false;
+        for (const [node, name] of this.triggers) node.removeAttribute(name);
+        this.hid = [];
+        this.triggers = [];
         for (const { thumb, media, img, alt } of this.thumbs) {
             thumb.replaceWith(media);
             if (alt === null) img.removeAttribute("alt");
@@ -704,6 +753,26 @@ class PeakGallery {
         this.thumbs = [];
         galleries.delete(this.el);
     }
+}
+
+/**
+ * Opens a lightbox dialog (unless it is open) and shows slide i. Once the dialog is open its slider
+ * has a layout, so the slide is set before the next paint.
+ */
+function openLightbox(dialog, i) {
+    if (dialog instanceof HTMLDialogElement && !dialog.open) dialog.showModal();
+    const slider = dialog.querySelector(".peak-slider");
+    if (!slider) return;
+    const instance = instances.get(slider) ?? new PeakSlider(slider);
+    instance.goTo(Number(i) || 0, { behavior: "instant" });
+}
+
+/** The lightbox dialog a [data-peak-lightbox] trigger names: a gallery's, or a dialog itself */
+function lightboxOf(trigger) {
+    const target = document.getElementById(trigger.dataset.peakLightbox);
+    if (!target) return null;
+    if (target instanceof HTMLDialogElement) return target;
+    return galleries.get(target)?.dialog ?? null;
 }
 
 PeakSlider.Gallery = PeakGallery;
@@ -724,15 +793,23 @@ if (typeof document !== "undefined") {
         if (!dialog) return;
         requestAnimationFrame(() => {
             // No Invoker Commands and no peak-commands.js: open it here
-            if (dialog instanceof HTMLDialogElement && !dialog.open && thumb.getAttribute("command") === "show-modal") {
-                dialog.showModal();
-            }
-            const slider = dialog.querySelector(".peak-slider");
-            if (!slider) return;
-            const index = Number(thumb.dataset.peakSlide) || 0;
-            const instance = instances.get(slider) ?? new PeakSlider(slider);
-            instance.goTo(index, { behavior: "instant" });
+            if (dialog instanceof HTMLDialogElement && !dialog.open && thumb.getAttribute("command") !== "show-modal") return;
+            openLightbox(dialog, thumb.dataset.peakSlide);
         });
+    });
+
+    /*
+     * Links and buttons anywhere: <a href="#trips" data-peak-lightbox="trips" data-peak-slide="2">.
+     * A link opened in a new tab or window (a modifier key) stays a link.
+     */
+    document.addEventListener("click", (e) => {
+        const trigger = e.target.closest?.("[data-peak-lightbox]");
+        if (!trigger || e.defaultPrevented) return;
+        if (trigger.matches("a[href]") && (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)) return;
+        const dialog = lightboxOf(trigger);
+        if (!dialog) return;
+        e.preventDefault();
+        openLightbox(dialog, trigger.dataset.peakSlide);
     });
 
     // Custom commands in browsers without Invoker Commands

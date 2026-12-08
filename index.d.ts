@@ -24,6 +24,11 @@ export interface PeakGalleryLabels extends PeakSliderLabels {
 /** The lightbox slider's options; the gallery's data attributes are read too */
 export interface PeakGalleryOptions extends Omit<PeakSliderOptions, "labels"> {
   labels?: PeakGalleryLabels;
+  /**
+   * How many images are thumbnails (data-thumbnails; default: all). The rest are hidden, still in
+   * the lightbox; 0 hides the list, for a lightbox opened by [data-peak-lightbox] links and buttons
+   */
+  thumbnails?: number;
 }
 
 /**
@@ -45,7 +50,9 @@ declare class PeakGallery {
   readonly dialog: HTMLDialogElement;
   /** The lightbox's slider */
   readonly slider: PeakSlider;
-  /** Removes the lightbox and gives the items their images back */
+  /** Opens the lightbox at image i (counted over all images, thumbnails or not; default 0) */
+  open(i?: number): void;
+  /** Removes the lightbox and gives the items their images back, shown again */
   destroy(): void;
 }
 export type { PeakGallery };

@@ -46,6 +46,29 @@
     <p id="not-an-item">No image, not an item</p>
   </div>
 
+  <!-- One thumbnail for three images -->
+  <div id="cover" data-peak-gallery data-thumbnails="1">
+    <figure><img alt="A" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(200,0,0)'/%3E%3C/svg%3E"><figcaption>Three photos</figcaption></figure>
+    <img alt="B" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(0,160,0)'/%3E%3C/svg%3E">
+    <img alt="C" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(0,0,200)'/%3E%3C/svg%3E">
+  </div>
+
+  <!-- No thumbnails: a link and a button open the lightbox -->
+  <div class="peak-grid-auto" id="hidden-gallery" data-peak-gallery data-thumbnails="0">
+    <img alt="D" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(200,0,0)'/%3E%3C/svg%3E">
+    <img alt="E" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(0,160,0)'/%3E%3C/svg%3E">
+  </div>
+  <p>
+    <a id="open-link" href="#hidden-gallery" data-peak-lightbox="hidden-gallery" data-peak-slide="1">Photos</a>
+    <button id="open-button" type="button" data-peak-lightbox="hidden-gallery">All photos</button>
+    <button id="open-own" type="button" data-peak-lightbox="lightbox" data-peak-slide="1" aria-controls="mine">Lightbox</button>
+  </p>
+
+  <!-- One image -->
+  <div id="single" data-peak-gallery>
+    <img alt="F" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='400'%3E%3Crect width='800' height='400' fill='rgb(0,0,200)'/%3E%3C/svg%3E">
+  </div>
+
   <!-- Lightbox -->
   <button class="peak-lightbox-thumb" id="thumb" command="show-modal" commandfor="lightbox" data-peak-slide="2" aria-label="Open the third photo">
     <img alt="" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'/%3E">

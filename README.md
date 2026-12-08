@@ -15,7 +15,8 @@ script scrolls the same track and adds:
 - a [change event](#events), and setup from [data attributes](#data-attributes)
 - lazy loading: images after the first view load lazily, the next one ahead of time
 - the [lightbox](#lightbox): a thumbnail opens it at its own image
-- a [gallery](#gallery): one list of images becomes the thumbnails and the lightbox
+- a [gallery](#gallery): one list of images becomes the thumbnails and the lightbox; it can show
+  just one thumbnail, or none and open from a link or a button anywhere on the page
 - [labels](#labels) for other languages, also as data attributes
 
 **Demo:** <https://instacks.github.io/peak-slider/>
@@ -235,12 +236,36 @@ lightbox from the same images, so a page builder or a CMS writes each image once
      data-label-open="Öffnen: {alt}" data-label-close="Schließen" data-label-next="Weiter">
 ```
 
+### One thumbnail, a link or a button
+
+`data-thumbnails="1"` (the `thumbnails` option) keeps only the first image as a thumbnail; the
+others get `hidden` but are still slides in the lightbox, so one cover image opens all of them.
+`data-thumbnails="0"` hides the whole list. Without the script every image shows.
+
+A link or a button anywhere on the page opens the lightbox with `data-peak-lightbox`, the
+gallery's id (or a lightbox dialog's id), and optionally `data-peak-slide`, the image to start at
+(counted from 0, thumbnails or not):
+
+```html
+<div id="trips" class="peak-grid-auto" data-peak-gallery data-thumbnails="0" aria-label="Trips">…</div>
+
+<a href="#trips" data-peak-lightbox="trips">See the photos</a>
+<button type="button" data-peak-lightbox="trips" data-peak-slide="2">The lake</button>
+```
+
+The click doesn't follow the link: its `href` is what happens without the script (here the list,
+hidden only by the script; it could also be the first image). A click with Ctrl, ⌘, Shift or Alt
+still opens the link in a new tab or window. The gallery gives its links and buttons
+`aria-haspopup="dialog"` and `aria-controls` (unless they have them); one added later works too,
+only without those.
+
 `data-peak-gallery` starts it when the page is parsed, or start it yourself:
 
 ```js
 const gallery = new PeakSlider.Gallery(el, { loop: false, labels: { open: (n, alt) => `Öffnen: ${alt || n}` } });
 gallery.slider;              // the lightbox's PeakSlider
 gallery.dialog;              // the lightbox
+gallery.open(2);             // opens the lightbox at the third image
 gallery.destroy();           // removes the lightbox and gives the items their images back
 PeakSlider.Gallery.get(el);  // the gallery on an element
 PeakSlider.Gallery.init(root);

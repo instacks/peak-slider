@@ -305,6 +305,92 @@ for (const build of ["global", "scoped"]) {
     await page.close();
   });
 
+  test(`${build}: data-thumbnails: only the first images are thumbnails, the lightbox has them all`, async () => {
+    const page = await open(build);
+    const r = await page.evaluate(() => {
+      const g = document.getElementById("cover");
+      return {
+        items: [...g.children].map((c) => [c.localName, c.hidden]),
+        thumbs: [...g.querySelectorAll("button")].map((b) => b.getAttribute("aria-label")),
+        slides: [...g.nextElementSibling.querySelectorAll(".peak-slider-track > *")].map((s) => s.alt),
+        none: [document.getElementById("hidden-gallery").hidden, document.querySelectorAll("#hidden-gallery button").length,
+          document.getElementById("hidden-gallery").nextElementSibling.querySelectorAll(".peak-slider-track > *").length],
+      };
+    });
+    assert.deepEqual(r.items, [["figure", false], ["img", true], ["img", true]]);
+    assert.deepEqual(r.thumbs, ["Open: A"]);
+    assert.deepEqual(r.slides, ["A", "B", "C"]);
+    assert.deepEqual(r.none, [true, 0, 2], "0: the list is hidden, the lightbox is still built");
+    assert.equal(await page.locator("#cover img[alt=B]").isVisible(), false);
+
+    await page.click("#cover button");
+    await page.waitForFunction(() => document.getElementById("cover-lightbox").open);
+    assert.equal(await page.evaluate(() => PeakSlider.get(document.querySelector("#cover-lightbox .peak-slider")).index), 0);
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await page.evaluate(() => PeakSlider.get(document.querySelector("#cover-lightbox .peak-slider")).index), 2);
+    await page.close();
+  });
+
+  test(`${build}: a link or a button with data-peak-lightbox opens a gallery's lightbox (or a dialog) at data-peak-slide`, async () => {
+    const page = await open(build);
+    const slider = (id) => `PeakSlider.get(document.querySelector("#${id} .peak-slider")).index`;
+    const aria = await page.evaluate(() => ["open-link", "open-button", "open-own"].map((id) => {
+      const t = document.getElementById(id);
+      return [t.getAttribute("aria-haspopup"), t.getAttribute("aria-controls")];
+    }));
+    assert.deepEqual(aria, [["dialog", "hidden-gallery-lightbox"], ["dialog", "hidden-gallery-lightbox"], [null, "mine"]],
+      "a gallery marks its own triggers, and keeps what the author set");
+
+    await page.click("#open-link");
+    assert.equal(await page.evaluate(`document.getElementById("hidden-gallery-lightbox").open && ${slider("hidden-gallery-lightbox")}`), 1,
+      "open at once, at its slide");
+    assert.equal(await page.evaluate(() => location.hash), "", "the link's href isn't followed");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.evaluate(() => document.getElementById("hidden-gallery-lightbox").open), false);
+
+    await page.click("#open-button");
+    assert.equal(await page.evaluate(`document.getElementById("hidden-gallery-lightbox").open && ${slider("hidden-gallery-lightbox")}`), 0);
+    await page.keyboard.press("Escape");
+
+    await page.click("#open-own");
+    assert.equal(await page.evaluate(`document.getElementById("lightbox").open && PeakSlider.get(document.getElementById("lightbox-slider")).index`), 1,
+      "by the id of a lightbox written by hand");
+    await page.keyboard.press("Escape");
+    assert.deepEqual(page.errors, []);
+    await page.close();
+  });
+
+  test(`${build}: a gallery of one image: a lightbox without previous, next and dots`, async () => {
+    const page = await open(build);
+    await page.click("#single button");
+    await page.waitForFunction(() => document.getElementById("single-lightbox").open);
+    const r = await page.evaluate(() => {
+      const s = document.querySelector("#single-lightbox .peak-slider");
+      return [s.querySelectorAll(".peak-slider-prev, .peak-slider-next, .peak-slider-dots").length, PeakSlider.get(s).index];
+    });
+    assert.deepEqual(r, [0, 0]);
+    await page.close();
+  });
+
+  test(`${build}: destroy() shows hidden images again and clears the triggers' ARIA`, async () => {
+    const page = await open(build);
+    const r = await page.evaluate(() => {
+      PeakSlider.Gallery.get(document.getElementById("cover")).destroy();
+      PeakSlider.Gallery.get(document.getElementById("hidden-gallery")).destroy();
+      const link = document.getElementById("open-link");
+      link.click(); // no gallery any more: a plain link
+      return {
+        cover: [...document.getElementById("cover").children].map((c) => c.hidden),
+        hidden: document.getElementById("hidden-gallery").hidden,
+        aria: [link.hasAttribute("aria-haspopup"), link.hasAttribute("aria-controls")],
+        hash: location.hash,
+      };
+    });
+    assert.deepEqual(r, { cover: [false, false, false], hidden: false, aria: [false, false], hash: "#hidden-gallery" });
+    await page.close();
+  });
+
   test(`${build}: destroy() removes what it added and frees the element`, async () => {
     const page = await open(build);
     const r = await page.evaluate(() => {

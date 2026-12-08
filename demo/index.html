@@ -151,6 +151,29 @@
                 <img src="https://placehold.co/800x800/2f4a7e/fff?text=Lake" alt="Lake">
                 <img src="https://placehold.co/800x800/4f7e2f/fff?text=Forest" alt="Forest">
             </div>
+
+            <h3>One thumbnail, a link, a button</h3>
+            <p>
+                <code>data-thumbnails="1"</code> shows only the first image; the lightbox has all of them.
+            </p>
+            <div style="max-width: 16rem" data-peak-gallery data-thumbnails="1" aria-label="Coast">
+                <figure>
+                    <img src="https://placehold.co/800x800/2f5f7e/fff?text=Coast" alt="Coast">
+                    <figcaption>3 photos</figcaption>
+                </figure>
+                <img src="https://placehold.co/800x800/7e2f2f/fff?text=Cliffs" alt="Cliffs">
+                <img src="https://placehold.co/800x800/2f7e5a/fff?text=Dunes" alt="Dunes">
+            </div>
+            <p>
+                <code>data-thumbnails="0"</code> hides the list: open its lightbox
+                <a href="#city" data-peak-lightbox="city">with a link</a> or
+                <button type="button" data-peak-lightbox="city" data-peak-slide="1">with a button, at the second image</button>.
+            </p>
+            <div id="city" class="peak-grid-auto" data-peak-gallery data-thumbnails="0" aria-label="City">
+                <img src="https://placehold.co/800x800/5a2f7e/fff?text=Streets" alt="Streets">
+                <img src="https://placehold.co/800x800/7e6b2f/fff?text=Roofs" alt="Roofs">
+                <img src="https://placehold.co/800x800/2f2f7e/fff?text=Night" alt="Night">
+            </div>
         </section>
 
         <section>
