@@ -1,139 +1,228 @@
-# 📸 Pico Slider
+# Peak Slider
 
-A lightweight, reusable image slider for [Pico.css](https://picocss.com) — or standalone with no dependencies.
-Supports multiple sliders per page, autoplay, captions, indicators, and keyboard navigation.
+The optional script for the slider and lightbox of [Peak](https://instacks.github.io/peak/slider.html)
+(`@instacks/peak` 1.8 or later).
+
+Peak's CSS already makes `.peak-slider` a scroll-snap row that works without script: swiping, a
+trackpad and the arrow keys move it, and Chromium 135+ draws buttons and dots with CSS alone. This
+script scrolls the same track and adds:
+
+- previous/next buttons and dots in every browser, and captions from `data-caption`
+- autoplay with a pause button; it also pauses on hover, on focus and in a hidden tab, and starts
+  paused under `prefers-reduced-motion`
+- dragging with a mouse or pen (touch scrolls natively)
+- [Invoker Commands](#commands): `<button commandfor="slider" command="--next">`
+- a [change event](#events), and setup from [data attributes](#data-attributes)
+- lazy loading: images after the first view load lazily, the next one ahead of time
+- the [lightbox](#lightbox): a thumbnail opens it at its own image
+
+**Demo:** <https://instacks.github.io/peak-slider/>
 
 ---
 
-## 🚀 Installation
+## Installation
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak@1.8/dist/peak.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@instacks/peak-slider@1/dist/peak-slider.min.js" defer></script>
+```
+
+or
 
 ```bash
-npm install pico-slider-js
+npm install @instacks/peak @instacks/peak-slider
 ```
 
-Or via CDN:
-
-```html
-<!-- Pico.css version -->
-<link rel="stylesheet" href="https://unpkg.com/@picocss/pico@latest/css/pico.min.css">
-<link rel="stylesheet" href="https://unpkg.com/pico-slider-js/dist/pico-slider.css">
-<script src="https://unpkg.com/pico-slider-js/dist/pico-slider.js"></script>
-
-<!-- Standalone version -->
-<link rel="stylesheet" href="https://unpkg.com/pico-slider-js/dist/pico-slider.standalone.css">
+```js
+import "@instacks/peak";          // Peak's stylesheet, through your bundler
+import PeakSlider from "@instacks/peak-slider";
 ```
+
+The slider's styles are Peak's: this package is the script only. Peak is an optional peer
+dependency, since many sites load it from a CDN.
 
 ---
 
-## 🛠 Usage
+## Usage
 
-### HTML Structure
+Every child of `.peak-slider-track` is a slide: an `<img>`, a `<picture>`, a `<figure>` (its
+`<figcaption>` shows on the slide), a card or any other element.
 
 ```html
-<div class="pico-slider" tabindex="0">
-  <div class="pico-slides">
-    <img src="image1.jpg" alt="Slide 1" data-caption="First caption">
-    <img src="image2.jpg" alt="Slide 2" data-caption="Second caption">
-    <img src="image3.jpg" alt="Slide 3" data-caption="Third caption">
+<div class="peak-slider" data-peak-slider aria-label="Landscapes">
+  <div class="peak-slider-track">
+    <img src="mountains.jpg" alt="Mountains at dawn" data-caption="Beautiful mountains">
+    <img src="desert.jpg" alt="Dunes at sunset" data-caption="Sunset in the desert">
+    <img src="lake.jpg" alt="A lake at dusk" data-caption="Calm lake">
   </div>
 </div>
 ```
 
-### JavaScript (ESM)
+`data-peak-slider` starts it when the page is parsed. Or start it yourself:
 
 ```js
-import PicoSlider from "pico-slider";
-import "pico-slider/css";
+const slider = new PeakSlider(document.querySelector(".peak-slider"), { autoplay: true });
+PeakSlider.init(container); // every [data-peak-slider] in content added later
+```
 
-new PicoSlider(document.querySelector(".pico-slider"), {
-  autoplay: true,
-  interval: 4000,
-  keyboard: true,
-  captions: true,
-  indicators: true
+The script adds the buttons, the dots, the caption and the play button where the markup doesn't
+have them (`.peak-slider-prev`, `.peak-slider-next`, `.peak-slider-dots`, `.peak-slider-caption`,
+`.peak-slider-play`). Write them yourself to place or label them; see
+[Peak's docs](https://instacks.github.io/peak/slider.html#the-script-s-parts).
+
+Layout is Peak's, set with knobs: `--peak-slider-ratio`, `--peak-slider-per-view`,
+`--peak-slider-gap`, `--peak-slider-min`, `--peak-slider-fit`, and `.below` for controls under the
+track (card rows).
+
+### Data attributes
+
+Every option below can be a data attribute on the slider: `data-autoplay`, `data-interval="4000"`,
+`data-loop="false"`, `data-indicators="false"`, `data-pause-on-hover="false"`,
+`data-start-index="2"`… A boolean attribute without a value is `true`. Options passed to the
+constructor win over attributes.
+
+---
+
+## Options
+
+| Option          | Type      | Default | Description                                                                              |
+| --------------- | --------- | ------- | ---------------------------------------------------------------------------------------- |
+| `autoplay`      | `boolean` | `false` | Cycle through the slides, with a play/pause button. Starts paused with reduced motion.    |
+| `interval`      | `number`  | `5000`  | Autoplay interval in ms.                                                                 |
+| `startIndex`    | `number`  | `0`     | Starting slide.                                                                          |
+| `loop`          | `boolean` | `true`  | Next on the last slide goes to the first. Without it, the buttons are disabled at the ends. |
+| `pauseOnHover`  | `boolean` | `true`  | Hold autoplay while the mouse is over the slider.                                        |
+| `pauseOnFocus`  | `boolean` | `true`  | Hold autoplay while focus is in the slider (except on the play button).                  |
+| `keyboard`      | `boolean` | `true`  | Arrow keys, Home and End. In a lightbox they work anywhere in the dialog.                |
+| `indicators`    | `boolean` | `true`  | Dots.                                                                                    |
+| `captions`      | `boolean` | `true`  | Show the current slide's `data-caption`.                                                 |
+| `drag`          | `boolean` | `true`  | Drag with a mouse or pen.                                                                |
+| `dragThreshold` | `number`  | `40`    | Drag distance in px that moves to the next slide.                                        |
+| `lazy`          | `boolean` | `true`  | `loading="lazy"` on images after the first view; the neighbors load early.               |
+| `labels`        | `object`  |         | `{ prev, next, play, pause, goTo: (n) => … }`, for other languages.                      |
+
+```js
+new PeakSlider(el, {
+  labels: { prev: "Zurück", next: "Weiter", play: "Diashow starten", pause: "Diashow anhalten", goTo: (n) => `Bild ${n}` }
 });
 ```
 
-### Standalone (no Pico.css)
+---
+
+## API
 
 ```js
-import PicoSlider from "pico-slider/standalone";
-import "pico-slider/standalone/css";
+slider.next();
+slider.prev();
+slider.goTo(2);                          // smooth (instant with reduced motion)
+slider.goTo(2, { behavior: "instant" });
+slider.play();                           // start autoplay (also without the autoplay option)
+slider.pause();
+slider.index;                            // current slide
+slider.playing;                          // autoplay is on
+slider.running;                          // … and nothing holds it (hover, focus, hidden tab)
+slider.destroy();                        // removes listeners, created elements and attributes
 
-new PicoSlider(document.querySelector(".pico-slider"), { autoplay: true });
+PeakSlider.get(el);                      // the instance on an element
+PeakSlider.init(root);                   // start every [data-peak-slider] in root
 ```
 
----
+`new PeakSlider(el)` on an element that already has an instance returns that instance.
 
-## ⚙️ Options
+### Commands
 
-| Option         | Type      | Default | Description                                |
-| -------------- | --------- | ------- | ------------------------------------------ |
-| `autoplay`     | `boolean` | `false` | Automatically cycle through slides.        |
-| `interval`     | `number`  | `3000`  | Autoplay interval in ms.                   |
-| `startIndex`   | `number`  | `0`     | Starting slide index.                      |
-| `pauseOnHover` | `boolean` | `true`  | Pause autoplay on hover.                   |
-| `keyboard`     | `boolean` | `true`  | Enable arrow key navigation.               |
-| `indicators`   | `boolean` | `true`  | Show navigation dots.                      |
-| `captions`     | `boolean` | `true`  | Show image captions (from `data-caption`). |
+Any button can drive a slider with `commandfor` (the slider's `id`) and a custom `command`:
 
----
+```html
+<button commandfor="tour" command="--prev">Back</button>
+<button commandfor="tour" command="--go-to" value="2">Step 3</button>
+<button commandfor="tour" command="--toggle">Play / pause</button>
+```
 
-## ⌨️ API
+`--next`, `--prev`, `--first`, `--last`, `--go-to` (the button's `value`, from 0), `--play`,
+`--pause`, `--toggle`. In browsers without Invoker Commands the script handles the clicks itself.
+
+### Events
 
 ```js
-const slider = new PicoSlider(container, options);
-
-slider.next();      // Go to next slide
-slider.prev();      // Go to previous slide
-slider.goTo(2);     // Go to slide by index
-slider.destroy();   // Remove slider instance
+el.addEventListener("peak-slider:change", (e) => {
+  e.detail.index;     // new slide
+  e.detail.previous;  // old slide
+  e.detail.slide;     // the slide element
+});
+el.addEventListener("peak-slider:play", …);
+el.addEventListener("peak-slider:pause", …);
 ```
+
+`change` fires once per settled change, also for a swipe or a CSS dot; it doesn't fire on start.
 
 ---
 
-## 📂 Project Structure
+## Lightbox
 
+Peak's `dialog.peak-lightbox` is a full-screen slider in a modal dialog. Thumbnails open it with
+`command="show-modal"`; with this script each one opens it at its `data-peak-slide` (from 0):
+
+```html
+<div class="peak-grid-auto" style="--peak-grid-min: 8rem">
+  <button class="peak-lightbox-thumb" command="show-modal" commandfor="photos" data-peak-slide="0" aria-label="Open: mountains">
+    <img src="mountains-thumb.jpg" alt="">
+  </button>
+  …
+</div>
+
+<dialog id="photos" class="peak-lightbox" closedby="any" aria-label="Photos">
+  <button rel="prev" aria-label="Close" command="close" commandfor="photos"></button>
+  <div class="peak-slider" data-peak-slider aria-label="Photos">
+    <div class="peak-slider-track">
+      <img src="mountains.jpg" alt="Mountains at dawn" data-caption="Beautiful mountains">
+      …
+    </div>
+  </div>
+</dialog>
 ```
-pico-slider/
-├── src/                     # Source files (edit these)
-│   ├── pico-slider.js
-│   ├── pico-slider.css           # Pico.css-based styles
-│   └── pico-slider.standalone.css# Standalone styles
-├── dist/                    # Build output (published to npm)
-│   ├── pico-slider.js
-│   ├── pico-slider.esm.js
-│   ├── pico-slider.css
-│   └── pico-slider.standalone.css
-├── demo/                    # Example demo page
-│   └── index.html
-├── index.d.ts               # TypeScript typings
-├── rollup.config.js         # Build config
-└── package.json
-```
+
+Esc and a click on the backdrop close it; the arrow keys work anywhere in it. Without Invoker
+Commands (and without Peak's `peak-commands.js`) the script opens the dialog itself.
 
 ---
 
-## 👩‍💻 Development
+## Accessibility
 
-Clone the repo and build locally:
+- The slider gets `role="region"` and `aria-roledescription="carousel"`; give it an `aria-label`.
+- The buttons and dots are labelled (see `labels`); the current dot has `aria-current="true"`.
+- Slides that are less than half in view are `inert` and `aria-hidden`.
+- While autoplay runs, the track is `aria-live="off"`; otherwise `polite`, so a new slide is read.
+- Autoplay has a pause button (WCAG 2.2.2), holds on hover, focus and in a hidden tab, and starts
+  paused under `prefers-reduced-motion`. Pressing play starts it even while the pointer or focus
+  is on the slider.
+- Slides get no `role="group"`: Pico, and so Peak, styles `[role="group"]` as an input group.
+
+---
+
+## Development
 
 ```bash
-git clone https://github.com/instacks/pico-slider.git
-cd pico-slider
 npm install
-npm run dev   # watch mode
-npm run build # production build
+npm run dev     # watch mode, http://localhost:3000/demo/index.html
+npm run build
+npm test        # build, then the tests in headless Chromium
 ```
 
+The tests need Peak 1.8+: install it (`npm install --no-save @instacks/peak@^1.8.0`) or point
+`PEAK_DIST` at a built Peak checkout (`PEAK_DIST=../peak/dist npm test`). Like Peak's own tests,
+they use a global Playwright (`npm i -g playwright && npx playwright install chromium`, with
+`NODE_PATH` set to your global modules).
+
+## Releasing
+
+Bump the version (`npm version x.y.z --no-git-tag-version`), commit, then tag `vx.y.z` on main and
+push the tag. `release.yml` runs the tests and publishes to npm with trusted publishing (see the
+comment at its top: the first version is published by hand, then npm is told to trust the
+workflow). `pages.yml` publishes the demo from main.
+
 ---
 
-## 🌐 Demo
+## License
 
-👉 [Live Demo on GitHub Pages](https://instacks.github.io/pico-slider)
-
----
-
-## 📜 License
-
-MIT © [Your Name](https://github.com/instacks)
+MIT, see [LICENSE](LICENSE).

@@ -1,51 +1,67 @@
 {
-    "name": "pico-slider-js",
-    "version": "1.0.1",
-    "description": "A lightweight, reusable image slider for Pico.css (or standalone).",
+    "name": "@instacks/peak-slider",
+    "version": "1.0.0",
+    "description": "The optional script for Peak's slider and lightbox: buttons and dots in every browser, autoplay with a pause button, dragging, commands and events.",
     "type": "module",
-    "main": "dist/pico-slider.js",
-    "module": "dist/pico-slider.esm.js",
-    "style": "dist/pico-slider.css",
+    "main": "dist/peak-slider.js",
+    "module": "dist/peak-slider.esm.js",
+    "types": "index.d.ts",
     "exports": {
         ".": {
-            "import": "./dist/pico-slider.esm.js",
-            "require": "./dist/pico-slider.js",
-            "default": "./dist/pico-slider.js"
+            "types": "./index.d.ts",
+            "import": "./dist/peak-slider.esm.js",
+            "require": "./dist/peak-slider.js",
+            "default": "./dist/peak-slider.js"
         },
-        "./css": {
-            "import": "./dist/pico-slider.css",
-            "default": "./dist/pico-slider.css"
-        },
-        "./standalone/css": {
-            "import": "./dist/pico-slider.standalone.css",
-            "default": "./dist/pico-slider.standalone.css"
-        }
+        "./dist/*": "./dist/*",
+        "./package.json": "./package.json"
     },
-    "types": "index.d.ts",
     "files": [
         "dist",
         "index.d.ts"
     ],
+    "sideEffects": [
+        "./dist/peak-slider.js",
+        "./dist/peak-slider.min.js",
+        "./dist/peak-slider.esm.js"
+    ],
+    "publishConfig": {
+        "access": "public"
+    },
     "scripts": {
-        "build": "rollup -c",
+        "build": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\" && rollup -c",
         "dev": "rollup -c -w",
-        "prepublishOnly": "npm run build"
+        "prepublishOnly": "npm run build",
+        "test": "npm run build && node --test test/*.test.mjs"
     },
     "keywords": [
         "slider",
         "carousel",
-        "pico",
-        "picocss",
-        "lightweight",
+        "lightbox",
+        "scroll-snap",
+        "peak",
+        "peak-css",
+        "accessible",
         "javascript"
     ],
-    "author": "Your Name",
+    "homepage": "https://instacks.github.io/peak-slider/",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/instacks/peak-slider.git"
+    },
+    "author": "Futural UG (haftungsbeschränkt)",
     "license": "MIT",
+    "peerDependencies": {
+        "@instacks/peak": "^1.8.0"
+    },
+    "peerDependenciesMeta": {
+        "@instacks/peak": {
+            "optional": true
+        }
+    },
     "devDependencies": {
         "@rollup/plugin-terser": "^0",
         "rollup": "^4",
-        "rollup-plugin-copy": "^3.5.0",
-        "rollup-plugin-css-only": "^4",
         "rollup-plugin-livereload": "^2.0.5",
         "rollup-plugin-serve": "^3.0.0"
     }

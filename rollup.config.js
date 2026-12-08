@@ -1,4 +1,3 @@
-import copy from "rollup-plugin-copy";
 import terser from "@rollup/plugin-terser";
 import serve from "rollup-plugin-serve";
 import livereload from "rollup-plugin-livereload";
@@ -7,32 +6,24 @@ const isDev = process.env.ROLLUP_WATCH === "true";
 
 export default [
     {
-        input: "src/pico-slider.js",
+        input: "src/peak-slider.js",
         output: [
-            { file: "dist/pico-slider.js", format: "umd", name: "PicoSlider", sourcemap: true },
-            { file: "dist/pico-slider.min.js", format: "umd", name: "PicoSlider", plugins: [terser()], sourcemap: true },
-            { file: "dist/pico-slider.esm.js", format: "esm", sourcemap: true }
+            { file: "dist/peak-slider.js", format: "umd", name: "PeakSlider", sourcemap: true },
+            // Keep the /*! header (license and what the script is) in the minified file
+            { file: "dist/peak-slider.min.js", format: "umd", name: "PeakSlider", plugins: [terser({ format: { comments: /^!/ } })], sourcemap: true },
+            { file: "dist/peak-slider.esm.js", format: "esm", sourcemap: true }
         ],
         plugins: [
-            copy({
-                targets: [
-                    { src: "src/pico-slider.css", dest: "dist" },
-                    { src: "src/pico-slider.standalone.css", dest: "dist" }
-                ],
-                verbose: true
-            }),
-
-            // Dev server
+            // Dev server: http://localhost:3000/demo/index.html
             isDev &&
             serve({
-                open: true,          // auto-open browser
+                open: true,
+                openPage: "/demo/index.html",
                 verbose: true,
-                // contentBase: ["dist", "demo"], // serve from dist + demo folder
                 host: "localhost",
                 port: 3000
             }),
 
-            // Live reload
             isDev && livereload({ watch: ["dist", "demo"] })
         ]
     }

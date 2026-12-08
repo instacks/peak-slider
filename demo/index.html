@@ -4,81 +4,156 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pico Slider Demo</title>
+    <meta name="color-scheme" content="light dark">
+    <title>Peak Slider</title>
+    <meta name="description" content="The optional script for Peak's slider and lightbox.">
 
-    <!-- Pico.css framework (for first slider demo) -->
-    <link rel="stylesheet" href="https://unpkg.com/@picocss/pico@latest/css/pico.min.css">
-    <link rel="stylesheet" href="../dist/pico-slider.css">
-    <link rel="stylesheet" href="demo.css">
+    <!-- Peak 1.8 or later has the slider's and the lightbox's styles -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@instacks/peak@1.8/dist/peak.min.css">
+    <!-- Starts every [data-peak-slider] on its own -->
+    <script src="../dist/peak-slider.min.js" defer></script>
 </head>
 
 <body>
-    <header>
-        <h1>Pico Slider Demo</h1>
-        <button class="toggle-theme" id="themeToggle">Toggle Dark Mode</button>
+    <header class="container">
+        <nav>
+            <ul>
+                <li><strong>Peak Slider</strong></li>
+            </ul>
+            <ul>
+                <li><a href="https://github.com/instacks/peak-slider">GitHub</a></li>
+                <li>
+                    <select class="peak-scheme" aria-label="Color scheme">
+                        <option value="">Auto</option>
+                        <option value="light">Light</option>
+                        <option value="dark">Dark</option>
+                    </select>
+                </li>
+            </ul>
+        </nav>
     </header>
-    <main>
 
-        <!-- Slider with Pico.css styles -->
-        <section class="demo-container">
-            <h2>Slider</h2>
-            <div class="pico-slider" id="slider-pico" tabindex="0">
-                <div class="pico-slides">
-                    <img src="https://placehold.co/800x400" alt="Slide 1" data-caption="Beautiful mountains">
-                    <img src="https://placehold.co/800x400" alt="Slide 2" data-caption="Cute dog">
-                    <img src="https://placehold.co/800x400" alt="Slide 3" data-caption="Calm lake">
+    <main class="container">
+        <section>
+            <h2>Autoplay</h2>
+            <p>
+                Started from its attributes (<code>data-peak-slider data-autoplay data-interval="4000"</code>).
+                It pauses while the mouse is over it or focus is in it, and while the tab is hidden; the button
+                in the corner stops it. Swipe, drag with the mouse, or focus it and use the arrow keys,
+                Home and End.
+            </p>
+            <div class="peak-slider" data-peak-slider data-autoplay data-interval="4000" aria-label="Landscapes">
+                <div class="peak-slider-track">
+                    <img src="https://placehold.co/1200x600/2f6f7e/fff?text=Mountains" alt="Mountains" data-caption="Beautiful mountains">
+                    <img src="https://placehold.co/1200x600/7e5a2f/fff?text=Desert" alt="Desert" data-caption="Sunset in the desert">
+                    <img src="https://placehold.co/1200x600/2f4a7e/fff?text=Lake" alt="Lake" data-caption="Calm lake">
+                    <img src="https://placehold.co/1200x600/4f7e2f/fff?text=Forest" alt="Forest" data-caption="Snowy forest">
                 </div>
-                <div class="pico-controls">
-                    <button class="contrast pico-prev">‹</button>
-                    <button class="contrast pico-next">›</button>
-                </div>
-                <div class="pico-caption"></div>
-                <div class="pico-indicators"></div>
             </div>
         </section>
 
-        <section class="demo-container">
-            <h2>Slider</h2>
-            <div class="pico-slider" id="slider-standalone" tabindex="0">
-                <div class="pico-slides">
-                    <img src="https://placehold.co/800x400" alt="Slide 1" data-caption="Sunset in the desert">
-                    <img src="https://placehold.co/800x400" alt="Slide 2" data-caption="Snowy forest">
-                    <img src="https://placehold.co/800x400" alt="Slide 3" data-caption="City skyline">
+        <section>
+            <h2>Commands</h2>
+            <p>
+                Any button can drive a slider with <code>commandfor</code> and a custom
+                <code>command</code>: <code>--prev</code>, <code>--next</code>, <code>--first</code>,
+                <code>--last</code>, <code>--go-to</code> (with a <code>value</code>), <code>--play</code>,
+                <code>--pause</code> and <code>--toggle</code>. The slider below has no dots
+                (<code>data-indicators="false"</code>) and stops at the ends (<code>data-loop="false"</code>).
+            </p>
+            <div class="peak-slider" id="steps" data-peak-slider data-indicators="false" data-loop="false" aria-label="Steps" style="--peak-slider-ratio: 3 / 1">
+                <div class="peak-slider-track">
+                    <figure>
+                        <img src="https://placehold.co/1200x400/333/fff?text=Step+1" alt="Step 1">
+                        <figcaption>Unpack</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="https://placehold.co/1200x400/444/fff?text=Step+2" alt="Step 2">
+                        <figcaption>Assemble</figcaption>
+                    </figure>
+                    <figure>
+                        <img src="https://placehold.co/1200x400/555/fff?text=Step+3" alt="Step 3">
+                        <figcaption>Enjoy</figcaption>
+                    </figure>
                 </div>
-                <div class="pico-controls">
-                    <button class="contrast pico-prev">‹</button>
-                    <button class="contrast pico-next">›</button>
+            </div>
+            <div class="peak-cluster">
+                <button class="secondary" commandfor="steps" command="--first">First</button>
+                <button class="secondary" commandfor="steps" command="--go-to" value="1">Step 2</button>
+                <button class="secondary" commandfor="steps" command="--last">Last</button>
+            </div>
+            <p><small id="steps-log">Current step: 1</small></p>
+        </section>
+
+        <section>
+            <h2>A card row</h2>
+            <p>
+                Three cards per view (<code>--peak-slider-per-view: 3</code>), at least 14rem wide
+                (<code>--peak-slider-min</code>), with the buttons and dots below (<code>.below</code>).
+            </p>
+            <div class="peak-slider below" data-peak-slider aria-label="Plans" style="--peak-slider-per-view: 3; --peak-slider-gap: 1rem; --peak-slider-min: 14rem; --peak-slider-ratio: auto">
+                <div class="peak-slider-track">
+                    <article><h4>Starter</h4><p>One site, every component.</p></article>
+                    <article><h4>Studio</h4><p>Ten sites and the customizer.</p></article>
+                    <article><h4>Agency</h4><p>Unlimited sites and priority help.</p></article>
+                    <article><h4>Enterprise</h4><p>A contract and an invoice.</p></article>
+                    <article><h4>Education</h4><p>Free for schools.</p></article>
                 </div>
-                <div class="pico-caption"></div>
-                <div class="pico-indicators"></div>
+            </div>
+        </section>
+
+        <section>
+            <h2>Lightbox</h2>
+            <p>
+                Each thumbnail opens the dialog at its own photo (<code>data-peak-slide</code>). Arrow keys
+                work anywhere in it; Esc or a click on the backdrop closes it.
+            </p>
+            <div class="peak-grid-auto" style="--peak-grid-min: 8rem">
+                <button class="peak-lightbox-thumb" command="show-modal" commandfor="gallery" data-peak-slide="0" aria-label="Open: mountains">
+                    <img src="https://placehold.co/400x400/2f6f7e/fff?text=1" alt="">
+                </button>
+                <button class="peak-lightbox-thumb" command="show-modal" commandfor="gallery" data-peak-slide="1" aria-label="Open: desert">
+                    <img src="https://placehold.co/400x400/7e5a2f/fff?text=2" alt="">
+                </button>
+                <button class="peak-lightbox-thumb" command="show-modal" commandfor="gallery" data-peak-slide="2" aria-label="Open: lake">
+                    <img src="https://placehold.co/400x400/2f4a7e/fff?text=3" alt="">
+                </button>
+                <button class="peak-lightbox-thumb" command="show-modal" commandfor="gallery" data-peak-slide="3" aria-label="Open: forest">
+                    <img src="https://placehold.co/400x400/4f7e2f/fff?text=4" alt="">
+                </button>
+            </div>
+            <dialog id="gallery" class="peak-lightbox" closedby="any" aria-label="Photos">
+                <button rel="prev" aria-label="Close" command="close" commandfor="gallery"></button>
+                <div class="peak-slider" data-peak-slider aria-label="Photos">
+                    <div class="peak-slider-track">
+                        <img src="https://placehold.co/1600x1000/2f6f7e/fff?text=Mountains" alt="Mountains" data-caption="Beautiful mountains">
+                        <img src="https://placehold.co/1000x1400/7e5a2f/fff?text=Desert" alt="Desert" data-caption="Sunset in the desert">
+                        <img src="https://placehold.co/1600x1000/2f4a7e/fff?text=Lake" alt="Lake" data-caption="Calm lake">
+                        <img src="https://placehold.co/1600x1000/4f7e2f/fff?text=Forest" alt="Forest" data-caption="Snowy forest">
+                    </div>
+                </div>
+            </dialog>
+        </section>
+
+        <section>
+            <h2>Without the script</h2>
+            <p>
+                Peak's CSS alone: the track scrolls and snaps, and in Chromium 135+ CSS draws the buttons and dots.
+            </p>
+            <div class="peak-slider" role="region" aria-roledescription="carousel" aria-label="CSS only">
+                <div class="peak-slider-track" tabindex="0">
+                    <img src="https://placehold.co/1200x600/6b2f7e/fff?text=CSS+1" alt="CSS 1">
+                    <img src="https://placehold.co/1200x600/7e2f4a/fff?text=CSS+2" alt="CSS 2">
+                    <img src="https://placehold.co/1200x600/2f7e6b/fff?text=CSS+3" alt="CSS 3">
+                </div>
             </div>
         </section>
     </main>
 
-    <!-- Scripts -->
-    <script src="../dist/pico-slider.js"></script>
     <script>
-        document.addEventListener("DOMContentLoaded", () => {
-            new PicoSlider(document.querySelector("#slider-pico"), {
-                autoplay: true,
-                interval: 3000,
-                captions: true,
-                indicators: true,
-                keyboard: true
-            });
-
-            new PicoSlider(document.querySelector("#slider-standalone"), {
-                autoplay: false,
-                captions: true,
-                indicators: true
-            });
-        });
-
-        // Simple theme toggle
-        const toggle = document.getElementById("themeToggle");
-        toggle.addEventListener("click", () => {
-            document.body.dataset.theme =
-                document.body.dataset.theme === "dark" ? "light" : "dark";
+        // The change event
+        document.getElementById("steps").addEventListener("peak-slider:change", (e) => {
+            document.getElementById("steps-log").textContent = `Current step: ${e.detail.index + 1}`;
         });
     </script>
 </body>
